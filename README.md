@@ -6,32 +6,35 @@ Projet fil rouge de la formation « Révisions JavaScript, PHP, Git et Docker »
 
 ## Stack
 
-| Couche          | Techno                                           | Dossier         |
-| --------------- | ------------------------------------------------ | --------------- |
-| Front           | React 19, TypeScript, Vite                       | `apps/web`      |
-| API             | Symfony 8.2 (PHP 8.5), Doctrine ORM             | `apps/api`      |
-| Base de données | PostgreSQL 18                                    | `compose.yaml`  |
-| Serveur web     | Apache (image `php:8.5-apache`)                  | `docker/api`    |
-| Données         | Import PokéAPI (commande Symfony)                | `apps/api`      |
+| Couche          | Techno                              | Dossier        |
+| --------------- | ----------------------------------- | -------------- |
+| Front           | React 19, TypeScript, Vite          | `apps/web`     |
+| API             | Symfony 8.2 (PHP 8.5), Doctrine ORM | `apps/api`     |
+| Base de données | PostgreSQL 18                       | `compose.yaml` |
+| Serveur web     | Apache (image `php:8.5-apache`)     | `docker/api`   |
+| Données         | Import PokéAPI (commande Symfony)   | `apps/api`     |
 
 L'architecture et ses choix sont décrits dans [docs/architecture.md](docs/architecture.md). Les conventions Git et de code sont dans [docs/conventions.md](docs/conventions.md).
 
 ## Démarrer avec Docker
 
-Prérequis : Docker Desktop (ou Docker Engine avec Compose), et Node pour les scripts de `docker/`.
+Prérequis : Docker Desktop (ou Docker Engine avec Compose), et Node 24 pour les scripts de `docker/`.
 
 ```bash
 node docker/init-env.mjs             # une seule fois : crée .env avec des identifiants aléatoires
 docker compose up --detach --wait   # construit les images, puis démarre PostgreSQL, l'API et le front
+docker compose exec api php bin/console pokeapi:import   # remplit la base depuis PokéAPI (une quinzaine de secondes)
 node docker/qa.mjs                   # démarre la stack si besoin, puis vérifie chaque service
 docker compose down                  # arrête la stack (ajouter --volumes pour vider la base)
 ```
 
-| Service | Adresse |
-| --- | --- |
-| Front (Vite) | http://localhost:5173 |
-| API (Apache, Symfony) | http://localhost:8080/api/health |
-| PostgreSQL | `localhost:5433`, base `pokedex`, identifiants dans `.env` |
+L'import copie les 1 025 espèces et leurs 1 351 formes (régionales, Méga-Évolutions, Gigamax…), avec leurs textes en français, types, talents (cachés compris), statistiques, capacités, évolutions, images (sprites animés compris) et cris. Le relancer ne réécrit que ce qui a changé ; `--limit=151` s'arrête aux 151 premières espèces. Le schéma est décrit dans [docs/architecture.md](docs/architecture.md#données).
+
+| Service               | Adresse                                                    |
+| --------------------- | ---------------------------------------------------------- |
+| Front (Vite)          | http://localhost:5173                                      |
+| API (Apache, Symfony) | http://localhost:8080/api/health                           |
+| PostgreSQL            | `localhost:5433`, base `pokedex`, identifiants dans `.env` |
 
 Aucun identifiant n'est versionné : `.env` est ignoré par Git, et `.env.example` liste les réglages attendus. Pour repartir d'identifiants neufs, supprimer `.env` et le volume de la base (`docker compose down --volumes`), puis relancer `node docker/init-env.mjs`.
 
@@ -40,6 +43,8 @@ Le code de `apps/` est monté dans les conteneurs : une modification s'applique 
 ## Démarrer en local (sans Docker)
 
 Prérequis : PHP 8.5+ avec `pdo_pgsql`, Composer 2, Node 24 LTS. Pour joindre une base, définir `DATABASE_URL` dans `apps/api/.env.local` (ignoré par Git).
+
+Les tests de l'API tournent sur PostgreSQL, dans une base `<nom>_test` créée et migrée à leur lancement. Sans `DATABASE_URL`, ils prennent celle de la stack Docker (`localhost:5433`, identifiants du `.env` racine) : il suffit qu'elle soit démarrée.
 
 ```bash
 # API
@@ -53,6 +58,11 @@ cd apps/web
 npm install
 npm run dev          # http://localhost:5173
 npm run qa           # format, lint, tests et build (types compris), en parallèle
+
+# Scripts du dépôt (docker/, scripts/, .github/), depuis la racine
+npm install
+npm run qa           # format (aussi YAML et Markdown), lint et tests, en parallèle
+npm run format       # corrige le format
 ```
 
 ## Crédits
