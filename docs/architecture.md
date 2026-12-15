@@ -43,7 +43,8 @@ Le schéma suit PokéAPI : une **espèce** (`species`) est une entrée du Pokéd
 ```
 species ─┬─< pokemon ─┬─< pokemon_ability >── ability
          │            ├─< pokemon_move >───── move ──► type
-         │            └──► type (type principal, type secondaire)
+         │            ├──► type (type principal, type secondaire)
+         │            └──► item, move (ce qui déclenche une forme de combat)
          ├─< species_egg_group >── egg_group
          └─< evolution >── species        (objet, objet tenu, capacité connue ──► item, move)
 
@@ -54,20 +55,20 @@ app_user ─< team ─< team_member ──► pokemon, species
 
 `─<` : une ligne à gauche, plusieurs à droite. `──►` : clé étrangère.
 
-| Table               | Lignes | Contenu                                                                                                                                                                                                                                                                                    |
-| ------------------- | ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `species`           | 1 025  | numéro national, génération, couleur, courbe d'expérience, taux de capture, part de femelles (en huitièmes, vide si asexué), bonheur de départ, cycles d'éclosion, bébé, légendaire, fabuleux, chaîne d'évolution                                                                          |
-| `pokemon`           | 1 351  | une forme : nature (`default`, `regional`, `mega`, `gigantamax`, `other`), forme de combat seulement, taille (dm), poids (hg), expérience de base, statistiques de base (`stat_*`), points d'effort donnés (`effort_*`), types, images (`sprite_*`), cris, jeu d'où viennent ses capacités |
-| `type`              | 18     | icône                                                                                                                                                                                                                                                                                      |
-| `type_efficacy`     | 324    | dégâts d'un type d'attaque contre un type de défense, en % : 0, 50, 100 ou 200                                                                                                                                                                                                             |
-| `ability`           | 314    | slug                                                                                                                                                                                                                                                                                       |
-| `pokemon_ability`   | 2 947  | talents d'une forme, par emplacement : 1 et 2, 3 pour le talent caché                                                                                                                                                                                                                      |
-| `move`              | 789    | type, catégorie (physique, spéciale, statut), puissance, précision, PP, priorité, génération                                                                                                                                                                                               |
-| `pokemon_move`      | 76 298 | capacités d'une forme : méthode (niveau, CT, œuf, donneur de capacités, autre) et niveau                                                                                                                                                                                                   |
-| `evolution`         | 641    | une façon d'évoluer : déclencheur, niveau, objet, objet tenu, capacité connue ; les conditions rares (moment de la journée, bonheur, région, forme…) dans `conditions`, en `jsonb`                                                                                                         |
-| `item`              | 50     | objets qui servent à évoluer : image                                                                                                                                                                                                                                                       |
-| `egg_group`         | 15     | groupes d'œufs                                                                                                                                                                                                                                                                             |
-| `species_egg_group` | 1 304  | groupes d'œufs de chaque espèce                                                                                                                                                                                                                                                            |
+| Table               | Lignes | Contenu                                                                                                                                                                                                                                                                                                                              |
+| ------------------- | ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `species`           | 1 025  | numéro national, génération, couleur, courbe d'expérience, taux de capture, part de femelles (en huitièmes, vide si asexué), bonheur de départ, cycles d'éclosion, bébé, légendaire, fabuleux, chaîne d'évolution                                                                                                                    |
+| `pokemon`           | 1 351  | une forme : nature (`default`, `regional`, `mega`, `gigantamax`, `other`), forme de combat seulement, taille (dm), poids (hg), expérience de base, statistiques de base (`stat_*`), points d'effort donnés (`effort_*`), types, images (`sprite_*`), cris, jeu d'où viennent ses capacités, objet ou capacité qui déclenche la forme |
+| `type`              | 18     | icône                                                                                                                                                                                                                                                                                                                                |
+| `type_efficacy`     | 324    | dégâts d'un type d'attaque contre un type de défense, en % : 0, 50, 100 ou 200                                                                                                                                                                                                                                                       |
+| `ability`           | 314    | slug                                                                                                                                                                                                                                                                                                                                 |
+| `pokemon_ability`   | 2 947  | talents d'une forme, par emplacement : 1 et 2, 3 pour le talent caché                                                                                                                                                                                                                                                                |
+| `move`              | 789    | type, catégorie (physique, spéciale, statut), puissance, précision, PP, priorité, génération                                                                                                                                                                                                                                         |
+| `pokemon_move`      | 76 298 | capacités d'une forme : méthode (niveau, CT, œuf, donneur de capacités, autre) et niveau                                                                                                                                                                                                                                             |
+| `evolution`         | 641    | une façon d'évoluer : déclencheur, niveau, objet, objet tenu, capacité connue ; les conditions rares (moment de la journée, bonheur, région, forme…) dans `conditions`, en `jsonb`                                                                                                                                                   |
+| `item`              | 144    | objets qui servent à évoluer ou à déclencher une forme (Méga-Gemmes, orbes) : image                                                                                                                                                                                                                                                  |
+| `egg_group`         | 15     | groupes d'œufs                                                                                                                                                                                                                                                                                                                       |
+| `species_egg_group` | 1 304  | groupes d'œufs de chaque espèce                                                                                                                                                                                                                                                                                                      |
 
 Les textes sont dans une table par entité, une ligne par langue du site (`fr`, `en`) : `species_translation` (nom, catégorie, description), `pokemon_translation` (nom, nom de forme), `type_translation`, `ability_translation` et `move_translation` (nom, description), `item_translation`, `egg_group_translation`. Ajouter une langue, c'est ajouter un cas à l'enum `App\Enum\Locale` et relancer l'import : ni migration, ni colonne de plus. `dataset` garde la date du dernier import qui a changé quelque chose : c'est la version des données, qui sert au cache HTTP.
 
@@ -100,10 +101,12 @@ Hors du périmètre, volontairement : lieux de capture, natures, baies, catalogu
 `php bin/console pokeapi:import` (`--limit=151` pour s'arrêter aux 151 premières espèces) :
 
 1. lit la liste des espèces et des jeux ;
-2. télécharge en quatre vagues, chacune ayant besoin des identifiants trouvés par les précédentes : espèces et jeux, puis formes et chaînes d'évolution, puis noms des formes, talents, capacités, objets et groupes d'œufs, puis types. Chaque vague lance toutes ses requêtes ensemble, 24 à la fois ;
+2. télécharge en quatre vagues, chacune ayant besoin des identifiants trouvés par les précédentes : espèces, jeux et liste des Méga-Gemmes, puis formes et chaînes d'évolution, puis noms des formes, talents, capacités, objets et groupes d'œufs, puis types. Chaque vague lance toutes ses requêtes ensemble, 24 à la fois ;
 3. enregistre tout dans une seule transaction. Les lignes sont chargées par `COPY` dans des tables temporaires (sans index ni clé étrangère à vérifier), puis fusionnées en une requête par table : seules les lignes nouvelles ou changées sont écrites, les liens disparus sont supprimés.
 
 Le premier import prend une trentaine de secondes, presque toutes passées à attendre PokéAPI (environ 5 500 requêtes). Le relancer sur des données identiques n'écrit rien, et ne change pas la version des données. La base pèse 24 Mo.
+
+**Méga-Gemmes.** PokéAPI range les Méga-Gemmes dans une catégorie, mais ne les relie à aucune forme. Le texte de chaque gemme nomme son Pokémon (« Have Charizard hold it… »), et sa lettre donne la forme : Dracaufite X va à Méga-Dracaufeu X, Absolite Z à Méga-Absol Z. L'import relie ainsi les 96 Méga-Évolutions. Les trois autres déclencheurs sont nommés dans `FormTriggers` : la Gemme Rouge et la Gemme Bleue (Primo-Groudon et Primo-Kyogre, rangées par PokéAPI avec les objets de scénario) et Draco-Ascension (Méga-Rayquaza, sans gemme).
 
 Une réponse dont la forme a changé arrête l'import avec la ressource et le champ en cause (`PokéAPI pokemon/25: expected an integer at "height".`), plutôt que d'enregistrer des données fausses. Les erreurs réseau passagères sont retentées (trois fois).
 
@@ -144,7 +147,7 @@ Toutes les réponses sont en JSON ; les erreurs suivent la RFC 9457 (`applicatio
 
 | Route                                                                  | Rôle                                                                                    |
 | ---------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
-| `GET /api/pokedex`                                                     | l'index : types et leurs noms, table des types, toutes les formes en deux langues       |
+| `GET /api/pokedex`                                                     | l'index : types et leurs noms, table des types, toutes les formes, leurs images         |
 | `GET /api/{fr,en}/pokemon/{id}`                                        | la fiche d'une forme, dans une langue : talents, formes, évolutions, capacités, voisins |
 | `POST /api/auth/register`, `login`, `logout`, `GET /api/auth/session`  | inscription (connecte aussi), connexion, déconnexion, compte connecté ou `null`         |
 | `GET`, `PATCH`, `DELETE /api/account`                                  | le compte, sa langue, sa suppression (mot de passe demandé, équipes comprises)          |
@@ -161,7 +164,33 @@ Les données du Pokédex sont écrites en JSON par PostgreSQL (`json_build_objec
 - **Mots de passe** : 12 caractères au moins, robustesse moyenne mesurée, refusés s'ils figurent dans une fuite connue (Have I Been Pwned, par empreinte partielle : le mot de passe ne quitte pas le serveur). Empreinte Argon2id.
 - **Limites de débit**, en base : 5 inscriptions par heure et par adresse IP, 5 tentatives de connexion par quart d'heure, 10 mots de passe faux par quart d'heure pour les actions sensibles, 30 écritures d'équipes d'affilée puis une toutes les deux secondes. Au-delà, `429` avec `Retry-After`.
 - **Falsification de requêtes (CSRF)** : une écriture doit venir du site lui-même (`Sec-Fetch-Site`, sinon `Origin`) et envoyer du JSON, qu'un autre site ne peut pas envoyer sans l'accord de l'API. Avec les cookies `SameSite`, cela fait trois verrous.
+- **Injection SQL** : chaque valeur reçue passe en paramètre lié (`?`, `:id`), jamais dans le texte d'une requête ; les identifiants d'une adresse sont contraints par la route (`[1-9]\d{0,4}`, jeton de 22 caractères).
+- **Injection de script (XSS)** : React échappe tout texte affiché, et le front n'insère jamais de HTML brut. La politique de contenu (CSP) de la page n'autorise que ses propres scripts, styles, polices et API, plus les images de PokéAPI : un script glissé dans la page ne s'exécuterait pas. Le nom d'une équipe partagée refuse les caractères de contrôle et ceux qui retournent le texte.
+- **En-têtes** : l'API ajoute à chaque réponse une CSP qui n'autorise rien, `nosniff`, le refus d'être affichée dans un cadre (clickjacking), une politique de référent stricte et, en HTTPS, HSTS. Apache tait sa version et celle de PHP ; les médias partent avec leur type exact et ne sont pas intégrables par un autre site.
+- **Redirection après connexion** : `?next=` n'accepte qu'une page de ce site (`//autre.site` et `/\autre.site` reviennent à l'accueil).
+- **Polices servies par le site** : aucune requête vers un service tiers, qui apprendrait chaque visite.
 - **Aucun envoi d'email** : l'adresse identifie le compte, elle n'est pas vérifiée. La confirmation d'adresse et la réinitialisation du mot de passe attendront un serveur d'envoi.
+
+## Front
+
+Une application React d'une seule page, avec React Router : chaque écran a son adresse, partageable.
+
+| Adresse                | Écran                                                                                  |
+| ---------------------- | -------------------------------------------------------------------------------------- |
+| `/`                    | la liste : recherche, types, génération, tri, Shiny, sprites animés, formes            |
+| `/pokemon/{slug}`      | la fiche : rendus, formes, stats, sensibilités, évolutions, talents, profil, capacités |
+| `/team`                | l'équipe : une seule sans compte (gardée dans le navigateur), plusieurs avec un compte |
+| `/team/shared/{jeton}` | une équipe partagée, en lecture seule                                                  |
+| `/login`, `/register`  | connexion et inscription, puis retour à la page d'où l'on venait                       |
+
+- **Une seule fois l'index** : au démarrage, le front charge `GET /api/pokedex` (environ 110 Ko compressés) et demande qui est connecté. Recherche, filtres et tris se font ensuite sans réseau. Les filtres et la page vivent dans l'adresse ; les préférences d'affichage (Shiny, animés, formes, tout sur une page) dans le navigateur.
+- **Liste par pages** : 60 Pokémon par page, pour ne pas faire défiler 1 025 cartes. Changer un filtre revient à la page 1, et le bouton précédent du navigateur revient à la page d'avant. Qui préfère tout voir peut l'afficher sur une seule page : les cartes arrivent alors par lots, au fil du défilement.
+- **Une fiche par langue** : la route d'une fiche charge `GET /api/{fr,en}/pokemon/{id}` avant d'afficher, et le survol d'une carte la précharge. Changer de langue recharge la page ouverte dans l'autre, et l'enregistre dans le compte.
+- **L'équipe** : sans compte, une équipe de six, gardée dans le navigateur. À la connexion, elle devient une équipe du compte. Connecté, chaque modification part aussitôt à l'API, une à la fois ; en cas d'erreur, le front recharge les équipes du serveur. Une équipe garde une forme par espèce : ajouter Méga-Dracaufeu X remplace Dracaufeu.
+- **Formes de combat** : la fiche d'une Méga-Évolution ou d'une Primo-Résurgence dit l'objet à tenir (ou la capacité à connaître) et l'écart de chaque statistique avec la forme de base. Une forme Gigamax garde les statistiques de sa forme de base, ce que la fiche explique ; PokéAPI donne à toutes un poids de 1 000 kg qui n'est qu'un bouche-trou : comme les jeux, la fiche affiche une taille minimale et un poids inconnu. Le panneau des évolutions range ces formes à part, après l'espèce qui les prend, avec leur déclencheur : ce ne sont pas des évolutions. PokéAPI ne donne aucune capacité aux formes Gigamax : l'API renvoie celles de la forme de base, et la fiche le signale.
+- **Mise en page stable** : changer de forme ne déplace pas la page. Le nom tient sur une ligne, à une taille calculée selon sa longueur, et la page défile d'autant que l'en-tête grandit, pour que la rangée des formes reste sous le pointeur.
+- **Clic droit sur une carte** (ou touche Menu, ou Maj+F10) : ajouter à l'équipe, ouvrir, ouvrir dans un onglet, écouter le cri, copier le lien.
+- **Recherche rapide** : `Ctrl K` (`⌘K` sur Mac) depuis n'importe quel écran ; `/` place le curseur dans la recherche de la liste ; les flèches gauche et droite passent d'une fiche à la voisine.
 
 ## Arborescence
 
@@ -176,7 +205,7 @@ pokedex/
 │   │   │   ├── Dto/          saisies reçues par l'API, et leurs règles de validation
 │   │   │   ├── Entity/       entités Doctrine (Pokédex en lecture seule : seul l'import l'écrit)
 │   │   │   ├── Enum/         valeurs fermées : langues, nature de forme, catégorie de capacité…
-│   │   │   ├── EventListener/ erreurs au format problem+json, protection CSRF
+│   │   │   ├── EventListener/ erreurs problem+json, protection CSRF, en-têtes de sécurité
 │   │   │   ├── Http/         format des erreurs, cache HTTP des données du Pokédex
 │   │   │   ├── Migrations/   schéma de la base, versionné (Doctrine Migrations)
 │   │   │   ├── Query/        lectures écrites en SQL, qui rendent du JSON
@@ -196,9 +225,9 @@ pokedex/
 │   │       └── Fixtures/     réponses PokéAPI réduites, servies aux tests à la place du réseau
 │   └── web/                  front React
 │       └── src/
-│           ├── app/          point d'entrée, routes, providers
-│           ├── features/     une fonctionnalité par dossier (pokedex, team…)
-│           ├── shared/       composants, hooks et client API réutilisables
+│           ├── app/          point d'entrée, routes, en-tête et pied de page
+│           ├── features/     une fonctionnalité par dossier : pokedex, pokemon, team, account, search
+│           ├── shared/       client API, traductions, messages, composants réutilisables
 │           ├── styles/       styles globaux et variables de design
 │           └── test/         configuration des tests
 ├── docker/
