@@ -47,6 +47,10 @@ final class TeamApiTest extends ApiTestCase
         self::assertSame(['too_long'], $violations['name']);
         self::assertSame(['too_many'], $violations['members']);
 
+        // A character that turns the text around would let a shared name pass for another.
+        $violations = self::violations($this->request('POST', '/api/teams', ['name' => "Kanto\u{202E}xet", 'members' => [1]]));
+        self::assertSame(['regex_failed'], $violations['name']);
+
         // One Pokémon of each species: Méga-Florizarre is a Florizarre.
         $violations = self::violations($this->request('POST', '/api/teams', ['name' => 'Kanto', 'members' => [3, 999, 10033]]));
         self::assertSame(['unknown_pokemon'], $violations['members[1]']);
