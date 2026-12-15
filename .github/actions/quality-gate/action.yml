@@ -9,6 +9,12 @@ inputs:
 runs:
   using: composite
   steps:
+    # The Node of .nvmrc: not the one preinstalled on the runner.
+    - name: Set up Node
+      uses: actions/setup-node@v5
+      with:
+        node-version-file: .nvmrc
+
     - name: Write the quality report
       shell: bash
       env:

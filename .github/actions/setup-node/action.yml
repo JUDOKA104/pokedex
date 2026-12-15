@@ -1,5 +1,10 @@
-name: Set up the web app
-description: Installs Node from .nvmrc, then restores or installs node_modules.
+name: Set up Node
+description: Installs Node from .nvmrc, then restores or installs the node_modules of a folder.
+
+inputs:
+  directory:
+    description: The folder of package.json, such as apps/web. The root of the repository by default.
+    default: .
 
 runs:
   using: composite
@@ -7,18 +12,18 @@ runs:
     - name: Set up Node
       uses: actions/setup-node@v5
       with:
-        node-version-file: apps/web/.nvmrc
+        node-version-file: .nvmrc
 
     # The whole node_modules/ folder is cached: on a hit, npm does not run at all.
     - name: Restore the dependencies
       id: modules
       uses: actions/cache@v5
       with:
-        path: apps/web/node_modules
-        key: web-node-modules-${{ runner.os }}-${{ hashFiles('apps/web/.nvmrc', 'apps/web/package-lock.json') }}
+        path: ${{ inputs.directory }}/node_modules
+        key: node-modules-${{ runner.os }}-${{ inputs.directory }}-${{ hashFiles('.nvmrc', format('{0}/package-lock.json', inputs.directory)) }}
 
     - name: Install the dependencies
       if: steps.modules.outputs.cache-hit != 'true'
       shell: bash
-      working-directory: apps/web
+      working-directory: ${{ inputs.directory }}
       run: npm ci --no-audit --no-fund

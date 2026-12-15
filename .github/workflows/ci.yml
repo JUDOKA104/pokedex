@@ -1,7 +1,7 @@
 name: CI
 
 # Every check runs on every pull request and after every merge into main, to catch regressions anywhere.
-# The api, web and stack jobs publish their results; the CI job writes a single quality report from them.
+# The api, web, stack and repository jobs publish their results; the CI job writes a single quality report from them.
 on:
   pull_request:
   push:
@@ -21,6 +21,19 @@ jobs:
     timeout-minutes: 10
     outputs:
       report: ${{ steps.qa.outputs.report }}
+    # The tests run against PostgreSQL. A throwaway database, reachable from this job only: no password.
+    services:
+      database:
+        image: postgres:18-alpine
+        env:
+          POSTGRES_HOST_AUTH_METHOD: trust
+          POSTGRES_DB: pokedex
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready --username=postgres"
+          --health-interval 1s
+          --health-retries 30
     steps:
       - uses: actions/checkout@v5
         with:
@@ -33,6 +46,8 @@ jobs:
       - name: Quality checks
         id: qa
         working-directory: apps/api
+        env:
+          DATABASE_URL: postgresql://postgres@127.0.0.1:5432/pokedex?serverVersion=18&charset=utf8
         run: php bin/qa
 
   web:
@@ -48,7 +63,9 @@ jobs:
             .github
             apps/web
 
-      - uses: ./.github/actions/setup-web
+      - uses: ./.github/actions/setup-node
+        with:
+          directory: apps/web
 
       - name: Quality checks
         id: qa
@@ -70,10 +87,32 @@ jobs:
         id: qa
         run: node docker/qa.mjs --no-build
 
+  repository:
+    name: Repository (scripts)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      report: ${{ steps.qa.outputs.report }}
+    steps:
+      # Everything but apps/, which the api and web jobs check.
+      - uses: actions/checkout@v5
+        with:
+          sparse-checkout: |
+            .github
+            docker
+            docs
+            scripts
+
+      - uses: ./.github/actions/setup-node
+
+      - name: Quality checks
+        id: qa
+        run: npm run qa
+
   ci:
     name: CI
     if: always()
-    needs: [api, web, stack]
+    needs: [api, web, stack, repository]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
