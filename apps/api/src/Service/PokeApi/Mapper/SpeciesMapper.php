@@ -28,9 +28,9 @@ final readonly class SpeciesMapper
         return new SpeciesRecord(
             id: $species->int('id'),
             slug: $slug,
-            name: $this->localizer->translate($species->list('names')) ?? $slug,
-            genus: $this->localizer->translate($species->list('genera'), 'genus'),
-            description: $this->localizer->latestText($species->list('flavor_text_entries')),
+            names: $this->localizer->names($species->list('names'), $slug),
+            genera: $this->localizer->texts($species->list('genera'), 'genus'),
+            descriptions: $this->localizer->latestTexts($species->list('flavor_text_entries')),
             generation: $species->idFromUrl('generation.url'),
             color: $species->string('color.name'),
             growthRate: $species->string('growth_rate.name'),

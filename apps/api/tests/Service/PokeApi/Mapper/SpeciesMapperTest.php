@@ -18,9 +18,10 @@ final class SpeciesMapperTest extends TestCase
 
         self::assertSame(3, $species->id);
         self::assertSame('venusaur', $species->slug);
-        self::assertSame('Florizarre', $species->name);
-        self::assertSame('Pokémon Graine', $species->genus);
-        self::assertStringStartsWith('Le parfum de sa fleur', (string) $species->description);
+        self::assertSame(['fr' => 'Florizarre', 'en' => 'Venusaur'], $species->names);
+        self::assertSame(['fr' => 'Pokémon Graine', 'en' => 'Seed Pokémon'], $species->genera);
+        self::assertStringStartsWith('Le parfum de sa fleur', (string) $species->descriptions['fr']);
+        self::assertStringStartsWith('After a rainy day', (string) $species->descriptions['en']);
         self::assertSame(1, $species->generation);
         self::assertSame('green', $species->color);
         self::assertSame('medium-slow', $species->growthRate);

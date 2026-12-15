@@ -28,12 +28,12 @@ final readonly class BulkWriter
      *
      * @param list<string>                              $key  the columns of the primary key
      * @param list<array<string, bool|int|string|null>> $rows rows with the same columns
+     *
+     * @return int the number of rows written
      */
-    public function upsert(string $table, array $key, array $rows): void
+    public function upsert(string $table, array $key, array $rows): int
     {
-        if ([] !== $rows) {
-            $this->merge($table, $key, array_keys($rows[0]), $this->stage($table, $rows));
-        }
+        return [] === $rows ? 0 : $this->merge($table, $key, array_keys($rows[0]), $this->stage($table, $rows));
     }
 
     /**
@@ -43,15 +43,17 @@ final readonly class BulkWriter
      * @param string                                    $scope    the column that selects the rows to replace
      * @param list<int>                                 $scopeIds its values, even those left without rows
      * @param list<array<string, bool|int|string|null>> $rows     rows with the same columns
+     *
+     * @return int the number of rows written or deleted
      */
-    public function replace(string $table, array $key, string $scope, array $scopeIds, array $rows): void
+    public function replace(string $table, array $key, string $scope, array $scopeIds, array $rows): int
     {
         if ([] === $scopeIds) {
-            return;
+            return 0;
         }
 
         $staging = $this->stage($table, $rows);
-        $this->connection->executeStatement(
+        $deleted = (int) $this->connection->executeStatement(
             \sprintf(
                 'DELETE FROM %1$s t WHERE t.%2$s IN (?) AND NOT EXISTS (SELECT FROM %3$s s WHERE %4$s)',
                 $table,
@@ -62,9 +64,8 @@ final readonly class BulkWriter
             [$scopeIds],
             [ArrayParameterType::INTEGER],
         );
-        if ([] !== $rows) {
-            $this->merge($table, $key, array_keys($rows[0]), $staging);
-        }
+
+        return $deleted + ([] === $rows ? 0 : $this->merge($table, $key, array_keys($rows[0]), $staging));
     }
 
     /**
@@ -102,11 +103,14 @@ final readonly class BulkWriter
      *
      * @param list<string> $key
      * @param list<string> $columns the columns the rows set
+     *
+     * @return int the number of rows inserted or updated
      */
-    private function merge(string $table, array $key, array $columns, string $staging): void
+    private function merge(string $table, array $key, array $columns, string $staging): int
     {
         $values = array_values(array_diff($columns, $key));
-        $this->connection->executeStatement(\sprintf(
+
+        return (int) $this->connection->executeStatement(\sprintf(
             'INSERT INTO %1$s (%2$s) SELECT %3$s FROM %4$s s LEFT JOIN %1$s t ON %5$s WHERE t.%6$s IS NULL%7$s ON CONFLICT (%8$s) %9$s',
             $table,
             self::columns('', $columns),
