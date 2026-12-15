@@ -1,8 +1,10 @@
+import { useState } from 'react'
+import { createBrowserRouter, RouterProvider } from 'react-router'
+import { routes } from './routes'
+
 export function App() {
-  return (
-    <main className="app">
-      <h1>Pokédex</h1>
-      <p>Le catalogue arrive bientôt.</p>
-    </main>
-  )
+  // Created on the first render, not on import: the first loaders start when the app mounts.
+  const [router] = useState(() => createBrowserRouter(routes))
+
+  return <RouterProvider router={router} />
 }

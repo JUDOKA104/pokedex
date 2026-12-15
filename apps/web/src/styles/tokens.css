@@ -1,0 +1,37 @@
+/* Design tokens of the "Nuit" direction: one dark palette, whatever the theme of the system. */
+:root {
+  color-scheme: dark;
+
+  --bg: #08090c;
+  --s1: #101217;
+  --s2: #161920;
+  --s3: #1d212a;
+  --line: rgb(255 255 255 / 8%);
+  --line2: rgb(255 255 255 / 14%);
+  --line3: rgb(255 255 255 / 24%);
+
+  --ink: #f2f4f7;
+  --ink2: #b4bcc8;
+  --ink3: #8a93a3;
+
+  --brand: #ff5a4f;
+  --gold: #f6c76b;
+  --gold-ink: #f9d98f;
+  --danger: #ff8a7a;
+  --success: #6fd3a8;
+  --info: #8fd3ff;
+  --violet: #c9b6ff;
+
+  /* The colour of the current Pokémon, set by its page. */
+  --tc: var(--brand);
+  --tc2: #82b9ef;
+
+  --radius: 18px;
+  --radius-lg: 24px;
+  --display: 'Sora Variable', 'Inter Variable', system-ui, sans-serif;
+  --ui: 'Inter Variable', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --gutter: clamp(16px, 4vw, 56px);
+  --header: 68px;
+  --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --shadow: 0 20px 50px rgb(0 0 0 / 50%);
+}

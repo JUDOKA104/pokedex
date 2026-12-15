@@ -1,0 +1,76 @@
+.auth {
+  display: grid;
+  place-items: center;
+  padding-block: clamp(32px, 8vh, 96px);
+}
+
+.auth-card {
+  width: min(100%, 440px);
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.auth-card h1 {
+  font-size: 32px;
+  letter-spacing: -0.03em;
+}
+
+.auth-text {
+  margin: -8px 0 4px;
+  color: var(--ink2);
+}
+
+.password {
+  position: relative;
+}
+
+.password input {
+  width: 100%;
+  padding-right: 52px;
+}
+
+.password .icon-btn {
+  position: absolute;
+  right: 2px;
+  top: 50%;
+  transform: translateY(-50%);
+}
+
+.check {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--ink2);
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.check input {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--brand);
+}
+
+.auth-switch {
+  margin: 0;
+  color: var(--ink2);
+  font-size: 14px;
+  text-align: center;
+}
+
+.auth-switch a {
+  color: var(--ink);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.auth-privacy {
+  margin: 0;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+  color: var(--ink3);
+  font-size: 13px;
+  line-height: 1.5;
+}
