@@ -4,6 +4,12 @@ description: Generates the stack settings (.env, random credentials), then build
 runs:
   using: composite
   steps:
+    # The Node of .nvmrc, for the scripts of docker/: not the one preinstalled on the runner.
+    - name: Set up Node
+      uses: actions/setup-node@v5
+      with:
+        node-version-file: .nvmrc
+
     - name: Generate the stack settings
       shell: bash
       run: node docker/init-env.mjs
