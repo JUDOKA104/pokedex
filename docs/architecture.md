@@ -173,22 +173,28 @@ Les données du Pokédex sont écrites en JSON par PostgreSQL (`json_build_objec
 
 ## Front
 
-Une application React d'une seule page, avec React Router : chaque écran a son adresse, partageable.
+Une application React d'une seule page, avec React Router : chaque écran a son adresse, partageable. Chaque adresse commence par sa langue, `/fr` ou `/en` :
 
-| Adresse                | Écran                                                                                  |
-| ---------------------- | -------------------------------------------------------------------------------------- |
-| `/`                    | la liste : recherche, types, génération, tri, Shiny, sprites animés, formes            |
-| `/pokemon/{slug}`      | la fiche : rendus, formes, stats, sensibilités, évolutions, talents, profil, capacités |
-| `/team`                | l'équipe : une seule sans compte (gardée dans le navigateur), plusieurs avec un compte |
-| `/team/shared/{jeton}` | une équipe partagée, en lecture seule                                                  |
-| `/login`, `/register`  | connexion et inscription, puis retour à la page d'où l'on venait                       |
+| Adresse                     | Écran                                                                                        |
+| --------------------------- | -------------------------------------------------------------------------------------------- |
+| `/fr`                       | la liste : recherche, types, génération, tri, Shiny, sprites animés, formes                  |
+| `/fr/pokemon/{slug}`        | la fiche : rendus, formes, stats, sensibilités, évolutions, talents, profil, capacités       |
+| `/fr/team`                  | l'équipe : une seule sans compte (gardée dans le navigateur), plusieurs avec un compte       |
+| `/fr/team/shared/{jeton}`   | une équipe partagée, en lecture seule                                                        |
+| `/fr/login`, `/fr/register` | connexion et inscription, puis retour à la page d'où l'on venait                             |
+| `/fr/account`               | le compte : changer d'email ou de mot de passe, télécharger ses données, supprimer le compte |
+| `/fr/legal`, `/fr/privacy`  | mentions légales et politique de confidentialité                                             |
+
+- **La langue dans l'adresse** : un lien s'ouvre dans la langue où il a été partagé, et chaque langue a ses adresses. Une adresse sans langue (un ancien lien, un lien de partage d'équipe) s'ouvre dans la langue préférée du visiteur, gardée dans le navigateur ; cette redirection ne garde que le chemin, elle ne peut pas mener ailleurs. Le sélecteur ouvre la même page dans l'autre langue.
 
 - **Une seule fois l'index** : au démarrage, le front charge `GET /api/pokedex` (environ 110 Ko compressés) et demande qui est connecté. Recherche, filtres et tris se font ensuite sans réseau. Les filtres et la page vivent dans l'adresse ; les préférences d'affichage (Shiny, animés, formes, tout sur une page) dans le navigateur.
 - **Liste par pages** : 60 Pokémon par page, pour ne pas faire défiler 1 025 cartes. Changer un filtre revient à la page 1, et le bouton précédent du navigateur revient à la page d'avant. Qui préfère tout voir peut l'afficher sur une seule page : les cartes arrivent alors par lots, au fil du défilement.
-- **Une fiche par langue** : la route d'une fiche charge `GET /api/{fr,en}/pokemon/{id}` avant d'afficher, et le survol d'une carte la précharge. Changer de langue recharge la page ouverte dans l'autre, et l'enregistre dans le compte.
+- **Une fiche par langue** : la route d'une fiche charge `GET /api/{fr,en}/pokemon/{id}` avant d'afficher, et le survol d'une carte la précharge. Changer de langue enregistre aussi le choix dans le compte.
 - **L'équipe** : sans compte, une équipe de six, gardée dans le navigateur. À la connexion, elle devient une équipe du compte. Connecté, chaque modification part aussitôt à l'API, une à la fois ; en cas d'erreur, le front recharge les équipes du serveur. Une équipe garde une forme par espèce : ajouter Méga-Dracaufeu X remplace Dracaufeu.
 - **Formes de combat** : la fiche d'une Méga-Évolution ou d'une Primo-Résurgence dit l'objet à tenir (ou la capacité à connaître) et l'écart de chaque statistique avec la forme de base. Une forme Gigamax garde les statistiques de sa forme de base, ce que la fiche explique ; PokéAPI donne à toutes un poids de 1 000 kg qui n'est qu'un bouche-trou : comme les jeux, la fiche affiche une taille minimale et un poids inconnu. Le panneau des évolutions range ces formes à part, après l'espèce qui les prend, avec leur déclencheur : ce ne sont pas des évolutions. PokéAPI ne donne aucune capacité aux formes Gigamax : l'API renvoie celles de la forme de base, et la fiche le signale.
 - **Mise en page stable** : changer de forme ne déplace pas la page. Le nom tient sur une ligne, à une taille calculée selon sa longueur, et la page défile d'autant que l'en-tête grandit, pour que la rangée des formes reste sous le pointeur.
+- **Le compte** : chaque changement redemande le mot de passe, et la suppression passe par une fenêtre de confirmation du site. Le site n'ouvre jamais de fenêtre du navigateur (`alert`, `confirm`) : ses questions sont des dialogues modaux natifs, qui gardent le focus et se ferment avec Échap.
+- **Export Showdown** : la page de l'équipe donne le texte à coller dans le constructeur de Pokémon Showdown. Showdown reconnaît une espèce par son nom anglais ; le nom d'une forme vient de son slug, avec une petite table pour les formes que Showdown nomme autrement.
 - **Clic droit sur une carte** (ou touche Menu, ou Maj+F10) : ajouter à l'équipe, ouvrir, ouvrir dans un onglet, écouter le cri, copier le lien.
 - **Recherche rapide** : `Ctrl K` (`⌘K` sur Mac) depuis n'importe quel écran ; `/` place le curseur dans la recherche de la liste ; les flèches gauche et droite passent d'une fiche à la voisine.
 
