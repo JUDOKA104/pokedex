@@ -1,0 +1,24 @@
+name: Set up Docker
+description: Generates the stack settings (.env, random credentials), then builds the images of compose.yaml with the GitHub Actions cache.
+
+runs:
+  using: composite
+  steps:
+    - name: Generate the stack settings
+      shell: bash
+      run: node docker/init-env.mjs
+
+    # The default builder of the runner (Docker 29, containerd image store) reads and writes the GitHub Actions
+    # cache itself, and builds straight into Docker: no builder container to start, no image to export and load.
+    - name: Build the images
+      uses: docker/bake-action@v7
+      with:
+        source: .
+        files: compose.yaml
+        load: true
+        # One cache per image: a shared scope is overwritten by the last image exported.
+        set: |
+          api.cache-from=type=gha,scope=api
+          api.cache-to=type=gha,scope=api,mode=max
+          web.cache-from=type=gha,scope=web
+          web.cache-to=type=gha,scope=web,mode=max
