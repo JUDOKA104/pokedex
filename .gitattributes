@@ -1,0 +1,10 @@
+# Normalise every text file to LF in the repository (Windows checkouts stay safe).
+* text=auto eol=lf
+
+# Shell scripts run inside Linux containers: they must never get CRLF.
+*.sh text eol=lf
+
+*.png binary
+*.jpg binary
+*.ico binary
+*.woff2 binary
