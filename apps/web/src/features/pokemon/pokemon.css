@@ -1,0 +1,931 @@
+.detail-hero {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border-bottom: 1px solid var(--line);
+}
+
+.detail-hero::before {
+  content: '';
+  position: absolute;
+  inset: -20% -10% 0;
+  z-index: -1;
+  background:
+    radial-gradient(
+      42% 60% at 72% 48%,
+      color-mix(in srgb, var(--tc) 40%, transparent),
+      transparent 70%
+    ),
+    radial-gradient(
+      30% 40% at 90% 85%,
+      color-mix(in srgb, var(--tc2) 22%, transparent),
+      transparent 70%
+    );
+}
+
+.detail-hero::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background-image: radial-gradient(rgb(255 255 255 / 8%) 1px, transparent 1px);
+  background-size: 22px 22px;
+  mask-image: radial-gradient(50% 60% at 72% 50%, #000, transparent 75%);
+}
+
+.crumbs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-block: 20px 8px;
+}
+
+.crumbs ol {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--ink2);
+  font-size: 14px;
+}
+
+.crumbs ol svg {
+  flex: none;
+  color: var(--ink3);
+}
+
+.crumbs ol a:hover {
+  color: var(--ink);
+}
+
+.crumbs [aria-current] {
+  color: var(--ink);
+  font-weight: 500;
+}
+
+.neighbours {
+  display: flex;
+  gap: 8px;
+}
+
+.neighbours a {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 44px;
+  padding: 0 14px 0 10px;
+  border: 1px solid var(--line2);
+  border-radius: 999px;
+  background: rgb(8 9 12 / 40%);
+  color: var(--ink2);
+  font-size: 14px;
+}
+
+.neighbours a.next {
+  padding: 0 10px 0 14px;
+}
+
+.neighbours a:hover {
+  color: var(--ink);
+  border-color: var(--line3);
+}
+
+.neighbours img {
+  width: 32px;
+  height: 32px;
+  object-fit: contain;
+}
+
+.neighbours small {
+  color: var(--ink3);
+  font-variant-numeric: tabular-nums;
+}
+
+.detail-top {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr);
+  gap: 24px 48px;
+  align-items: center;
+  padding-block: 12px 32px;
+}
+
+.detail-info {
+  container-type: inline-size;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 20px;
+}
+
+.kicker {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  font: 500 15px/20px var(--display);
+  color: color-mix(in srgb, var(--tc) 40%, #fff);
+  font-variant-numeric: tabular-nums;
+}
+
+/* The name fits its column on one line, as large as its length allows: the forms of a species then
+   keep the same layout. Only a very long name goes down to two lines. */
+.detail-name {
+  width: 100%;
+  font-size: clamp(32px, calc(100cqi / (var(--len, 10) * 0.6)), 96px);
+  line-height: 0.95;
+  font-weight: 700;
+  letter-spacing: -0.05em;
+  text-wrap: balance;
+}
+
+.detail-description {
+  margin: 0;
+  max-width: 54ch;
+  font-size: 18px;
+  line-height: 1.6;
+  color: #cdd3dc;
+  text-wrap: pretty;
+}
+
+.detail-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.facts {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px 24px;
+  width: 100%;
+  max-width: 560px;
+  margin: 6px 0 0;
+}
+
+.facts dt {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--ink3);
+  font-size: 13px;
+}
+
+.facts dd {
+  margin: 4px 0 0;
+  font: 600 21px/1.2 var(--display);
+  letter-spacing: -0.01em;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Where a battle form comes from: its Mega Stone, its orb, or what Gigantamax changes. */
+.form-origin {
+  display: grid;
+  gap: 10px;
+  max-width: 760px;
+  padding: 16px 18px;
+  border: 1px solid color-mix(in srgb, var(--tc) 45%, var(--line));
+  border-radius: var(--radius);
+  background: color-mix(in srgb, var(--tc) 9%, rgb(16 18 23 / 80%));
+}
+
+.form-origin h3 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font: 600 16px/1.3 var(--display);
+}
+
+.form-origin h3 svg {
+  color: var(--tc);
+}
+
+.form-origin p {
+  margin: 0;
+  color: #cdd3dc;
+  font-size: 14.5px;
+  line-height: 1.55;
+  text-wrap: pretty;
+}
+
+.form-origin .form-trigger {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.form-trigger span {
+  color: var(--ink3);
+  font-size: 13px;
+}
+
+.form-trigger img {
+  width: 32px;
+  height: 32px;
+}
+
+.form-trigger b {
+  font: 600 15px/1.2 var(--display);
+}
+
+/* The stage: whatever the render, the Pokémon fills the same frame. */
+.stage {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+}
+
+.stage .frame {
+  position: relative;
+  width: min(100%, 500px);
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+}
+
+.stage .frame img {
+  grid-area: 1 / 1;
+  width: 92%;
+  height: 92%;
+  object-fit: contain;
+  filter: drop-shadow(0 30px 40px rgb(0 0 0 / 50%));
+  animation: pop 0.5s var(--ease) both;
+}
+
+.stage .frame.animated img,
+.stage .frame.pixel img {
+  width: 78%;
+  height: 78%;
+}
+
+.stage .floor {
+  position: absolute;
+  bottom: 8%;
+  width: 50%;
+  height: 24px;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgb(0 0 0 / 55%), transparent);
+}
+
+.sparks {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.sparks i {
+  position: absolute;
+  left: var(--x);
+  top: var(--y);
+  width: var(--s);
+  height: var(--s);
+  background: var(--gold);
+  clip-path: polygon(50% 0, 61% 39%, 100% 50%, 61% 61%, 50% 100%, 39% 61%, 0 50%, 39% 39%);
+  animation: spark 1.6s var(--ease) var(--d) both;
+}
+
+.sparks i:nth-child(2n) {
+  background: #fff;
+}
+
+@keyframes spark {
+  0% {
+    opacity: 0;
+    transform: scale(0) rotate(-45deg);
+  }
+
+  35% {
+    opacity: 1;
+    transform: scale(1.2) rotate(0);
+  }
+
+  100% {
+    opacity: 0;
+    transform: scale(0.4) rotate(30deg);
+  }
+}
+
+.stage .controls {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+}
+
+.stage .seg,
+.stage .btn.shiny {
+  background: rgb(8 9 12 / 72%);
+}
+
+.stage .btn.shiny {
+  height: 46px;
+}
+
+.forms-band {
+  padding-block: 8px 28px;
+}
+
+.forms-band h2 {
+  margin-bottom: 12px;
+  font: 600 15px/1.3 var(--ui);
+  letter-spacing: 0;
+  color: var(--ink2);
+}
+
+.forms-rail {
+  list-style: none;
+  margin: 0;
+  padding: 2px 2px 10px;
+  display: flex;
+  gap: 10px;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: thin;
+  scrollbar-color: var(--s3) transparent;
+}
+
+.forms-rail li {
+  flex: none;
+}
+
+.forms-rail a {
+  flex: none;
+  scroll-snap-align: start;
+  width: 156px;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 12px 10px 14px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: rgb(16 18 23 / 80%);
+  text-align: center;
+  font-size: 13px;
+  transition:
+    border-color 0.15s,
+    background 0.15s;
+}
+
+.forms-rail a:hover {
+  border-color: var(--line2);
+  background: var(--s2);
+}
+
+.forms-rail a[aria-current='page'] {
+  border-color: color-mix(in srgb, var(--tc) 75%, transparent);
+  background: color-mix(in srgb, var(--tc) 14%, var(--s1));
+}
+
+.forms-rail img {
+  width: 84px;
+  height: 84px;
+  object-fit: contain;
+}
+
+.forms-rail b {
+  font: 600 13.5px/1.25 var(--display);
+}
+
+.forms-rail .form-item {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--ink3);
+  font-size: 12px;
+  text-align: center;
+}
+
+.forms-rail .form-item img {
+  width: 24px;
+  height: 24px;
+}
+
+.detail-sections {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  padding-block: 28px 8px;
+}
+
+.columns {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(480px, 100%), 1fr));
+  gap: 20px;
+}
+
+.solo {
+  margin: 0;
+  color: var(--ink2);
+  font-size: 14.5px;
+}
+
+.stats {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+}
+
+.stat {
+  display: grid;
+  grid-template-columns: 92px 40px minmax(0, 1fr) 84px;
+  align-items: center;
+  gap: 14px;
+}
+
+.stat dt {
+  color: var(--ink2);
+  font-size: 14px;
+}
+
+.stat dd {
+  margin: 0;
+}
+
+.stat .value {
+  font: 600 17px/1 var(--display);
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.stat .track {
+  height: 10px;
+  border-radius: 999px;
+  background: var(--s3);
+  overflow: hidden;
+}
+
+.stat .track span {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--tc) 65%, #000), var(--tc));
+  transform-origin: left;
+  animation: grow 0.9s var(--ease) both;
+}
+
+@keyframes grow {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+.stat .range {
+  color: var(--ink3);
+  font-size: 13px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* Compared with the default form: a column for the difference, after the value. */
+.stats.compared .stat {
+  grid-template-columns: 92px 40px 44px minmax(0, 1fr) 84px;
+}
+
+.stats.compared .stat.total {
+  grid-template-columns: 92px 40px 44px;
+}
+
+.stat .delta {
+  color: var(--ink3);
+  font: 600 13px/1 var(--ui);
+  font-variant-numeric: tabular-nums;
+}
+
+.stat .delta.up {
+  color: var(--success);
+}
+
+.stat .delta.down {
+  color: var(--danger);
+}
+
+.stats-same {
+  margin: 16px 0 0;
+  color: var(--ink2);
+  font-size: 14px;
+}
+
+.stat.total {
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+
+.stat.total .value {
+  font-size: 20px;
+}
+
+.effort {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 18px 0 0;
+  color: var(--ink3);
+  font-size: 13.5px;
+}
+
+.matchup {
+  display: grid;
+  grid-template-columns: 116px minmax(0, 1fr);
+  gap: 12px;
+  align-items: center;
+  padding: 12px 0;
+  border-top: 1px solid var(--line);
+}
+
+.matchup:first-of-type {
+  border-top: 0;
+  padding-top: 0;
+}
+
+.matchup .factor {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.matchup .factor b {
+  font: 700 20px/1 var(--display);
+}
+
+.matchup .factor span {
+  color: var(--ink3);
+  font-size: 12.5px;
+}
+
+.matchup.weak b {
+  color: var(--danger);
+}
+
+.matchup.resist b {
+  color: var(--success);
+}
+
+.matchup.immune b {
+  color: var(--info);
+}
+
+.evolution {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  overflow-x: auto;
+  padding-bottom: 6px;
+}
+
+.evolution-column {
+  flex: 1 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.evolution-arrow {
+  flex: none;
+  display: grid;
+  place-items: center;
+  color: var(--ink3);
+}
+
+.evolution-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 220px;
+  padding: 10px 14px 10px 10px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--s2);
+  transition:
+    border-color 0.15s,
+    background 0.15s;
+}
+
+.evolution-card:hover {
+  border-color: var(--line2);
+}
+
+.evolution-card[aria-current='page'] {
+  border-color: color-mix(in srgb, var(--tc) 75%, transparent);
+  background: color-mix(in srgb, var(--tc) 12%, var(--s2));
+}
+
+.evolution-card > img {
+  flex: none;
+  width: 64px;
+  height: 64px;
+  object-fit: contain;
+}
+
+.evolution-card b {
+  display: block;
+  font: 600 15px/1.2 var(--display);
+}
+
+.evolution-card small {
+  color: var(--ink3);
+  font-size: 12.5px;
+  font-variant-numeric: tabular-nums;
+}
+
+.condition {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 6px;
+  margin-top: 6px;
+  color: var(--ink2);
+  font-size: 12.5px;
+  line-height: 1.35;
+}
+
+.condition-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.condition img {
+  width: 24px;
+  height: 24px;
+  image-rendering: pixelated;
+}
+
+/* The battle forms, after the species that takes them. */
+.battle-forms {
+  display: grid;
+  gap: 14px;
+  margin-top: 22px;
+  padding-top: 20px;
+  border-top: 1px solid var(--line);
+}
+
+.battle-forms > h3 {
+  margin: 0;
+  font: 600 14px/1.3 var(--ui);
+  letter-spacing: 0;
+  color: var(--ink2);
+}
+
+.battle-group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.battle-base {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 52px;
+  padding: 0 14px 0 6px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  color: var(--ink2);
+  font: 600 14px/1 var(--display);
+}
+
+.battle-base:hover {
+  color: var(--ink);
+  border-color: var(--line2);
+}
+
+.battle-base img {
+  width: 40px;
+  height: 40px;
+  object-fit: contain;
+}
+
+.battle-group ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.battle-group .badge {
+  margin-top: 4px;
+}
+
+/* Eevee and its eight evolutions: a fan rather than a long row. */
+.evolution.fan {
+  flex-direction: column;
+  align-items: stretch;
+}
+
+.evolution.fan .evolution-column {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(250px, 100%), 1fr));
+}
+
+.evolution.fan .evolution-column:first-child {
+  grid-template-columns: minmax(0, 320px);
+  justify-content: center;
+}
+
+.evolution.fan .evolution-arrow {
+  transform: rotate(90deg);
+}
+
+.abilities {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 12px;
+}
+
+.abilities li {
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--s2);
+}
+
+.abilities b {
+  font: 600 16px/1.3 var(--display);
+}
+
+.abilities .badge {
+  margin-left: 8px;
+  vertical-align: 2px;
+}
+
+.abilities p {
+  margin: 6px 0 0;
+  color: var(--ink2);
+  font-size: 14.5px;
+  line-height: 1.55;
+}
+
+/* Seven facts: the gender ratio takes a whole row, the six others two by two. */
+.profile {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin: 0;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  overflow: hidden;
+}
+
+.profile div:first-child {
+  grid-column: 1 / -1;
+}
+
+.profile div {
+  padding: 14px 16px;
+  box-shadow:
+    1px 0 0 var(--line),
+    0 1px 0 var(--line);
+}
+
+.profile dt {
+  color: var(--ink3);
+  font-size: 13px;
+}
+
+.profile dd {
+  margin: 4px 0 0;
+  font-weight: 600;
+  font-size: 15px;
+}
+
+.gender {
+  display: flex;
+  height: 6px;
+  margin-top: 8px;
+  border-radius: 999px;
+  overflow: hidden;
+  background: var(--s3);
+}
+
+.gender i {
+  background: #5aa9ff;
+}
+
+.gender i + i {
+  background: #ff7fb0;
+}
+
+@media (max-width: 960px) {
+  .detail-top {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .stage {
+    order: -1;
+  }
+
+  .stage .frame {
+    width: min(100%, 400px);
+  }
+}
+
+/* A large screen: a larger stage. */
+@media (min-width: 1500px) {
+  .stage .frame {
+    width: min(100%, 580px);
+  }
+}
+
+@media (max-width: 600px) {
+  /* The trail and the neighbours on one row whatever the name: a long one is cut, not wrapped. */
+  .crumbs {
+    flex-wrap: nowrap;
+  }
+
+  .crumbs nav {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .crumbs [aria-current] {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+
+  .neighbours {
+    flex: none;
+  }
+
+  .neighbours a > span {
+    display: none;
+  }
+
+  .neighbours a,
+  .neighbours a.next {
+    padding: 0 8px;
+  }
+
+  .stage .seg button svg {
+    display: none;
+  }
+
+  .facts {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .stat {
+    grid-template-columns: 78px 34px minmax(0, 1fr);
+    gap: 10px;
+  }
+
+  .stat .range {
+    display: none;
+  }
+
+  .stats.compared .stat {
+    grid-template-columns: 78px 34px 38px minmax(0, 1fr);
+  }
+
+  .stats.compared .stat.total {
+    grid-template-columns: 78px 34px 38px;
+  }
+
+  .matchup {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+
+  .evolution {
+    flex-direction: column;
+    align-items: stretch;
+    overflow: visible;
+  }
+
+  .evolution-arrow {
+    transform: rotate(90deg);
+  }
+
+  .evolution-card {
+    min-width: 0;
+  }
+
+  .battle-group {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .battle-base {
+    align-self: flex-start;
+  }
+
+  .battle-group ul {
+    flex-direction: column;
+  }
+}
