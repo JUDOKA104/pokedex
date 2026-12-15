@@ -19,13 +19,15 @@ export default defineConfig(({ mode }) => {
       proxy: {
         '/api': env.API_PROXY_TARGET ?? 'http://localhost:8080',
       },
+      // Set in Docker (compose.yaml): file changes from the host only reach the container by polling.
+      watch: env.WATCH_POLLING === 'true' ? { usePolling: true, interval: 300 } : {},
     },
     test: {
       environment: 'jsdom',
       setupFiles: ['./src/test/setup.ts'],
       css: false,
-      // The JUnit report feeds the summary of scripts/qa.ts. In GitHub Actions, failures become
-      // annotations, and scripts/qa.ts writes the job summary instead of Vitest.
+      // The JUnit report gives the test count to scripts/qa.ts. In GitHub Actions, failures become
+      // annotations, and the CI job writes the quality report instead of Vitest.
       reporters:
         process.env.GITHUB_ACTIONS === 'true'
           ? ['default', 'junit', ['github-actions', { jobSummary: { enabled: false } }]]

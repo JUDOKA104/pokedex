@@ -25,6 +25,8 @@ $RECYCLE.BIN/
 *.sln
 
 # --- Secrets and local environment -------------------------------------------
+# Settings of the Docker stack, generated from .env.example (the .env files of apps/ are versioned).
+/.env
 .env.local
 .env.*.local
 *.pem
