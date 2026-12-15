@@ -1,0 +1,16 @@
+# yaml-language-server: $schema=../schema.json
+http_client:
+    scoped_clients:
+        # Read-only public API, used by the import command. Transient failures are retried.
+        pokeapi.client:
+            base_uri: '%env(POKEAPI_BASE_URL)%'
+            headers:
+                Accept: application/json
+            timeout: 30
+            retry_failed:
+                max_retries: 3
+
+# In tests, no request leaves the machine: every response comes from the fixtures.
+when@test:
+    http_client:
+        mock_response_factory: App\Tests\Fixtures\PokeApiFixtures
