@@ -1,0 +1,64 @@
+# yaml-language-server: $schema=../schema.json
+security:
+    password_hashers:
+        App\Entity\User:
+            algorithm: argon2id
+
+    providers:
+        users:
+            entity:
+                class: App\Entity\User
+                property: email
+
+    firewalls:
+        dev:
+            pattern: ^/(_profiler(/|$)|(_wdt|assets|build)/)
+            security: false
+        # The API authenticates with a session cookie: HttpOnly, out of reach of the scripts of the page.
+        api:
+            pattern: ^/api
+            lazy: true
+            provider: users
+            json_login:
+                check_path: auth_login
+                username_path: email
+                password_path: password
+                success_handler: App\Security\JsonAuthenticationHandler
+                failure_handler: App\Security\JsonAuthenticationHandler
+            # Five failed attempts per 15 minutes, by email and IP address, then by IP address alone.
+            login_throttling:
+                max_attempts: 5
+                interval: '15 minutes'
+                cache_pool: cache.limits
+            remember_me:
+                name: pokedex_remember
+                secret: '%kernel.secret%'
+                lifetime: 2592000
+                samesite: lax
+                remember_me_parameter: remember
+                # A new password or email signs out every remembered browser.
+                signature_properties: [password, email]
+            logout:
+                path: auth_logout
+            entry_point: App\Security\JsonAuthenticationHandler
+
+    access_control:
+        - { path: ^/api/(account|teams)(/|$), roles: IS_AUTHENTICATED }
+
+when@prod:
+    security:
+        firewalls:
+            api:
+                # HTTPS only, for this host only: what the __Host- prefix makes the browser check.
+                remember_me:
+                    name: __Host-pokedex_remember
+                    secure: true
+
+when@test:
+    security:
+        password_hashers:
+            # As fast as libsodium allows (16 KiB, 3 passes): the tests hash passwords, the strength of the hash is not what they check.
+            App\Entity\User:
+                algorithm: argon2id
+                memory_cost: 16
+                time_cost: 3

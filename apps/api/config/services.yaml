@@ -19,6 +19,13 @@ services:
     App\:
         resource: '../src/'
 
+    # The sessions, in their own table. Its own connection, outside the transactions of the request;
+    # an advisory lock keeps two requests of the same visitor from overwriting each other's session.
+    Symfony\Component\HttpFoundation\Session\Storage\Handler\PdoSessionHandler:
+        arguments:
+            - '%env(DATABASE_URL)%'
+            - { db_table: user_session, lock_mode: 1 }
+
     # add more service definitions when explicit configuration is needed
     # please note that last definitions always *replace* previous ones
 

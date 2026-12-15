@@ -3,12 +3,24 @@
 framework:
     secret: '%env(APP_SECRET)%'
 
-    # Note that the session will be started ONLY if you read or write from it.
+    # Started only when a request reads or writes it: an anonymous visitor gets no cookie.
+    # Stored in PostgreSQL, so that the API keeps no state of its own and can run in several containers.
     session:
+        handler_id: Symfony\Component\HttpFoundation\Session\Storage\Handler\PdoSessionHandler
+        name: pokedex_session
+        cookie_samesite: lax
+        # Signed out after a week without a visit, unless "remember me" was ticked.
+        gc_maxlifetime: 604800
+        # Saves the session at most every two minutes when only its timestamp changes.
+        metadata_update_threshold: 120
         isolate_attributes: true
 
-    #esi: true
-    #fragments: true
+when@prod:
+    framework:
+        session:
+            # __Host-: the browser only accepts it over HTTPS, for this exact host and path.
+            name: __Host-pokedex_session
+            cookie_secure: true
 
 when@test:
     framework:
