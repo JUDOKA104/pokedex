@@ -10,7 +10,8 @@ RUN install-php-extensions pdo_pgsql \
     && apt-get update \
     && apt-get install --yes --no-install-recommends acl unzip \
     && rm -rf /var/lib/apt/lists/* \
-    && cp "$PHP_INI_DIR/php.ini-development" "$PHP_INI_DIR/php.ini"
+    && cp "$PHP_INI_DIR/php.ini-development" "$PHP_INI_DIR/php.ini" \
+    && echo 'expose_php = Off' > "$PHP_INI_DIR/conf.d/security.ini"
 
 ENV COMPOSER_ALLOW_SUPERUSER=1
 WORKDIR /app
