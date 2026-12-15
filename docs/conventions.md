@@ -29,7 +29,8 @@ main ◄── day-1 ◄── feat/project-skeleton
 - La portée est obligatoire.
 - Le message est en anglais, à l'impératif, commence par une minuscule, sans point final, et la ligne entière fait 72 caractères au plus.
 - Il dit à lui seul ce que fait le commit : pas de description sous le titre. Le détail (contexte, choix, comment vérifier) va dans la description de la PR.
-- Un commit = un changement cohérent sur une seule portée. Un changement qui touche l'API et le front fait deux commits.
+- Peu de commits, bien groupés : un commit par grand morceau de la fonctionnalité, pas par fichier ni par petite portée. Une branche en compte en général de deux à quatre (par exemple : la fonctionnalité, la CI, la documentation).
+- La portée est la partie principale touchée par le commit, même s'il en modifie d'autres au passage (la config de l'API qui accompagne la stack Docker, par exemple).
 
 | Types | Usage |
 | --- | --- |
@@ -61,7 +62,8 @@ Exemples : `feat(api): list the pokémon with pagination`, `ci(actions): cache t
 - Code, noms et commentaires en anglais.
 - Une classe ou un composant par fichier. Petites fonctions, un seul rôle chacune.
 - Un commentaire explique le pourquoi, jamais ce que le code dit déjà.
-- `php bin/qa` et `npm run qa` passent avant chaque PR.
+- `php bin/qa`, `npm run qa` et `node docker/qa.mjs` passent avant chaque PR.
+- Aucun identifiant ni secret dans le dépôt, même pour le dev : ils vivent dans des fichiers ignorés par Git (`.env` à la racine, `.env.local` dans les applications) ou dans des variables d'environnement. Le dépôt ne versionne que les noms des réglages (`.env.example`).
 
 ## Intégration continue
 
@@ -73,9 +75,10 @@ Tous les contrôles tournent à chaque fois, quelle que soit la partie modifiée
 | --- | --- |
 | `API (Symfony)` | PHP-CS-Fixer, PHPStan, PHPUnit, en parallèle |
 | `Web (React)` | Prettier, oxlint, Vitest et build (TypeScript compris), en parallèle |
-| `CI` | passe seulement si les deux jobs ci-dessus passent |
+| `Stack (Docker)` | construit les images, démarre la stack, vérifie l'API, PostgreSQL et le front |
+| `CI` | passe seulement si les trois jobs ci-dessus passent |
 
-Les jobs `API (Symfony)` et `Web (React)` publient leurs résultats ; le job `CI` en tire un rapport qualité unique sur la page du run : un verdict, un tableau de tous les contrôles (application, outil, résultat, détails, durée) et, pour chaque contrôle en échec, la fin de sa sortie dans un bloc dépliable. Les erreurs de PHPStan et de Vitest apparaissent aussi en annotations dans l'onglet *Files changed* de la PR.
+Les jobs `API (Symfony)`, `Web (React)` et `Stack (Docker)` publient leurs résultats ; le job `CI` en tire un rapport qualité unique sur la page du run : un verdict, un tableau de tous les contrôles (application, outil, résultat, détails, durée) et, pour chaque contrôle en échec, la fin de sa sortie dans un bloc dépliable. Les erreurs de PHPStan et de Vitest apparaissent aussi en annotations dans l'onglet *Files changed* de la PR.
 
 Les dépendances sont restaurées depuis le cache (`vendor/`, `node_modules/`) : Composer et npm ne tournent que si le fichier lock change. Les caches de PHP-CS-Fixer et PHPStan sont aussi conservés d'un run à l'autre.
 
@@ -83,8 +86,10 @@ Les dépendances sont restaurées depuis le cache (`vendor/`, `node_modules/`) :
 | --- | --- |
 | `.github/actions/setup-api` | PHP, dépendances Composer, caches des outils |
 | `.github/actions/setup-web` | Node (version de `.nvmrc`), `node_modules` |
+| `.github/actions/setup-docker` | construit les images de `compose.yaml`, avec le cache de GitHub Actions |
 | `.github/actions/quality-gate` | écrit le rapport qualité, et échoue si un job n'a pas réussi |
 | `apps/api/bin/qa` | lance les contrôles de l'API en parallèle, publie leurs résultats en CI |
 | `apps/web/scripts/qa.ts` | lance les contrôles du front en parallèle, publie leurs résultats en CI |
+| `docker/qa.mjs` | démarre la stack, vérifie chaque service, publie les résultats en CI |
 
 Le check `CI` est obligatoire pour merger une PR vers `main` et vers les branches `day-*` (règle de branche GitHub).
