@@ -51,7 +51,8 @@ $checks = [
 $processes = [];
 $outputs = array_fill_keys(array_keys($checks), '');
 foreach ($checks as $name => $check) {
-    $processes[$name] = new Process([\PHP_BINARY, ...$check['command']], timeout: null);
+    // Without Xdebug: the checks need no coverage, and PHPUnit runs several times faster.
+    $processes[$name] = new Process([\PHP_BINARY, '-d', 'xdebug.mode=off', ...$check['command']], timeout: null);
     $processes[$name]->start(static function (string $type, string $buffer) use (&$outputs, $name): void {
         $outputs[$name] .= $buffer;
     });

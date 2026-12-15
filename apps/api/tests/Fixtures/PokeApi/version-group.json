@@ -1,0 +1,27 @@
+{
+  "count": 5,
+  "next": null,
+  "previous": null,
+  "results": [
+    {
+      "name": "sun-moon",
+      "url": "https://pokeapi.co/api/v2/version-group/17/"
+    },
+    {
+      "name": "sword-shield",
+      "url": "https://pokeapi.co/api/v2/version-group/20/"
+    },
+    {
+      "name": "scarlet-violet",
+      "url": "https://pokeapi.co/api/v2/version-group/25/"
+    },
+    {
+      "name": "blue-japan",
+      "url": "https://pokeapi.co/api/v2/version-group/29/"
+    },
+    {
+      "name": "champions",
+      "url": "https://pokeapi.co/api/v2/version-group/32/"
+    }
+  ]
+}
