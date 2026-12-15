@@ -13,7 +13,7 @@ runs:
       uses: shivammathur/setup-php@v2
       with:
         php-version: ${{ inputs.php-version }}
-        extensions: intl, pdo_pgsql
+        extensions: pdo_pgsql
         coverage: none
 
     # The whole vendor/ folder is cached: on a hit, Composer does not run at all.
