@@ -4,6 +4,7 @@
 
 ```
 Navigateur ──► Apache ──┬─► /         fichiers du front React (build Vite)
+                        ├─► /media/*  images et cris, traités par media/build.mjs
                         └─► /api/*    Symfony (public/index.php) ──► PostgreSQL
                                                                       ▲
                      commande pokeapi:import ── PokéAPI ──────────────┘
@@ -11,7 +12,8 @@ Navigateur ──► Apache ──┬─► /         fichiers du front React (b
 
 - Le front ne parle qu'à notre API, jamais directement à PokéAPI. Il est servi par la même adresse : pas de CORS, et des cookies de session limités au site.
 - PokéAPI n'est appelée qu'une fois, par la commande d'import, qui remplit PostgreSQL. L'application reste rapide et fonctionne même si PokéAPI est indisponible.
-- En dev, Vite sert le front sur le port 5173 et redirige `/api` vers l'API (voir `apps/web/vite.config.ts`).
+- Les images et les cris sont servis par le site lui-même, une fois traités (voir [Médias](#médias)) : aucune requête vers un tiers.
+- En dev, Vite sert le front sur le port 5173 et redirige `/api` et `/media` vers Apache (voir `apps/web/vite.config.ts`).
 
 ## Stack Docker (dev)
 
@@ -89,7 +91,7 @@ Choix du schéma :
 - **Textes en français et en anglais**, en anglais si PokéAPI n'a pas de traduction ; descriptions du jeu le plus récent, sur une seule ligne.
 - **Les règles d'une équipe sont aussi dans la base** : six places au plus (`CHECK`), une espèce par équipe (index unique sur l'équipe et l'espèce). L'API les vérifie avant, pour répondre champ par champ.
 
-Images (colonnes `sprite_*`) : illustration officielle et son chromatique, modèle 3D de Pokémon HOME et son chromatique, sprite pixel, et **sprites animés** de Pokémon Showdown : GIF de face et de dos, normaux et chromatiques. 1 011 formes par défaut sur 1 025 en ont un : de quoi afficher un Pokémon qui bouge, de face dans sa fiche et de dos en combat. Les fichiers restent chez PokéAPI (dépôt GitHub `PokeAPI/sprites`) : la base n'en garde que l'adresse.
+Images (colonnes `sprite_*`) : illustration officielle et son chromatique, modèle 3D de Pokémon HOME et son chromatique, sprite pixel, et **sprites animés** de Pokémon Showdown : GIF de face et de dos, normaux et chromatiques. 1 011 formes par défaut sur 1 025 en ont un : de quoi afficher un Pokémon qui bouge, de face dans sa fiche et de dos en combat. La base garde l'adresse de chaque source chez PokéAPI ; les fichiers que le site sert sont faits à partir d'elles (voir [Médias](#médias)).
 
 Hors du périmètre, volontairement : lieux de capture, natures, baies, catalogue complet des objets, objets tenus par les Pokémon sauvages, numéros des Pokédex régionaux, concours, forme du corps et habitat. Aucun écran prévu ne s'en sert ; une table de plus et une étape d'import suffiront le jour où ce sera le cas.
 
@@ -104,6 +106,37 @@ Hors du périmètre, volontairement : lieux de capture, natures, baies, catalogu
 Le premier import prend une trentaine de secondes, presque toutes passées à attendre PokéAPI (environ 5 500 requêtes). Le relancer sur des données identiques n'écrit rien, et ne change pas la version des données. La base pèse 24 Mo.
 
 Une réponse dont la forme a changé arrête l'import avec la ressource et le champ en cause (`PokéAPI pokemon/25: expected an integer at "height".`), plutôt que d'enregistrer des données fausses. Les erreurs réseau passagères sont retentées (trois fois).
+
+### Archive
+
+`php bin/console pokedex:export` écrit tout le Pokédex (pas les comptes ni leurs équipes) dans `apps/api/data/pokedex.gz`, ignoré par Git : moins d'un mégaoctet, écrit en moins d'une seconde. `pokedex:load` le recharge sans PokéAPI, comme l'import : seules les lignes qui diffèrent sont écrites, et les équipes gardent leurs Pokémon. Une archive n'est chargée que par le schéma qui l'a écrite (la même dernière migration).
+
+Au démarrage, l'API charge l'archive si elle existe et que le Pokédex est vide (`--if-empty`). C'est ce que fera l'image de production : elle porte l'archive et les médias, et le site est prêt en quelques secondes, sans réseau.
+
+## Médias
+
+`node media/build.mjs`, depuis la racine, avec la stack démarrée et le Pokédex importé :
+
+1. demande la liste des sources à l'API (`bin/console media:sources`) : chaque image et chaque cri une seule fois, avec un nom lisible ;
+2. télécharge chaque source une fois, dans `.cache/media` (ignoré par Git), en retentant les erreurs passagères ;
+3. la convertit avec `sharp` (libvips) ;
+4. écrit les fichiers dans `apps/api/public/media`, sous un nom qui contient une empreinte de leur contenu (`pikachu-artwork.thumb.3f9a1c2b0d.avif`) : Apache les sert avec un cache d'un an (`immutable`) ;
+5. les enregistre dans la table `media_file` (`bin/console media:register`). PostgreSQL y lit l'adresse de chaque image en construisant le JSON (fonctions `media_path` et `media_image`), et renvoie la source d'origine pour un fichier pas encore traité.
+
+| Sources                                               | Fichiers servis                                                      | Poids des sources → servi                                     |
+| ----------------------------------------------------- | -------------------------------------------------------------------- | ------------------------------------------------------------- |
+| 5 350 illustrations officielles et Pokémon HOME (PNG) | AVIF en 256 px pour les listes, et en taille réelle (512 px au plus) | 696 Mo → 116 Mo pour les deux tailles (Pikachu : 118 → 13 Ko) |
+| 5 116 sprites animés de Showdown (GIF)                | gardés tels quels                                                    | 470 Mo                                                        |
+| 1 411 sprites pixel, icônes de type, objets (PNG)     | WebP sans perte                                                      | 1,7 Mo → 1,2 Mo                                               |
+| 2 024 cris (Ogg, MP3, WAV)                            | gardés tels quels                                                    | 29 Mo                                                         |
+
+En tout, 19 251 fichiers et 620 Mo, contre 1,2 Go de sources. Les GIF animés restent tels quels : en WebP sans perte, ils ne perdaient que 7 %, pour la moitié du temps de conversion.
+
+La première passe prend 4 minutes : 48 téléchargements à la fois, pendant que les conversions occupent chacune un processeur. Le temps passe surtout à encoder l'AVIF, réglé pour aller cinq fois plus vite que par défaut (`effort` 2) au prix de fichiers 2 % plus lourds. Une source dont le contenu en répète une autre (2 % de celles de PokéAPI) n'est convertie qu'une fois. Les passes suivantes prennent une dizaine de secondes.
+
+Une partie des cris de PokéAPI sont des MP3, ou des WAV, sous l'extension `.ogg` : le script reconnaît le format à son contenu et sert chacun sous sa vraie extension, pour que les navigateurs le lisent.
+
+Relancé, le script ne télécharge ni ne convertit ce qui n'a pas changé (cache par source et par réglage), et supprime les fichiers d'un traitement précédent qui ne servent plus, une fois la base passée aux nouveaux : l'API ne renvoie jamais l'adresse d'un fichier supprimé. Une source absente chez PokéAPI (404) est signalée ; une source qu'il n'a pas pu traiter le fait finir en erreur.
 
 ## API
 
@@ -151,7 +184,9 @@ pokedex/
 │   │   │   ├── Security/     réponses JSON de la connexion et de la déconnexion
 │   │   │   ├── Service/      logique métier
 │   │   │   │   ├── Account/  inscription, changement d'email et de mot de passe, suppression
+│   │   │   │   ├── Archive/  export du Pokédex en un fichier, et son chargement
 │   │   │   │   ├── Import/   import du Pokédex : lecture par vagues, écriture en base
+│   │   │   │   ├── Media/    sources à traiter, et enregistrement des fichiers faits
 │   │   │   │   ├── PokeApi/  client PokéAPI, lecture de ses réponses (Mapper/) en objets typés (Record/)
 │   │   │   │   └── Team/     écriture des équipes et de leur partage
 │   │   │   ├── Validator/    règles qui demandent la base (Pokémon connus, une espèce par équipe)
@@ -172,6 +207,7 @@ pokedex/
 │   ├── init-env.mjs          génère .env (identifiants aléatoires)
 │   └── qa.mjs                vérification de la stack
 ├── docs/                     architecture, conventions, design d'origine
+├── media/                    traitement des images et des cris (sharp), et ses tests
 ├── scripts/                  contrôles des scripts du dépôt (hors apps/), et leurs outils communs
 ├── compose.yaml              la stack complète
 └── package.json              outils des scripts du dépôt : Prettier, oxlint, node:test
@@ -194,11 +230,11 @@ Les dossiers apparaissent au fil des fonctionnalités : un dossier vide n'est pa
 
 ## Qualité
 
-| Outil                        | API                                                                             | Front                         | Scripts du dépôt                    |
-| ---------------------------- | ------------------------------------------------------------------------------- | ----------------------------- | ----------------------------------- |
-| Style                        | PHP-CS-Fixer (règles Symfony + risky)                                           | Prettier                      | Prettier (aussi YAML et Markdown)   |
-| Analyse statique             | PHPStan niveau max                                                              | TypeScript strict, oxlint     | oxlint                              |
-| Tests                        | PHPUnit, sur PostgreSQL (une transaction annulée par test), API appelée en HTTP | Vitest + Testing Library      | `node:test`, à côté du script testé |
-| Tout d'un coup, en parallèle | `php bin/qa`, dans `apps/api`                                                   | `npm run qa`, dans `apps/web` | `npm run qa`, à la racine           |
+| Outil                        | API                                                                             | Front                         | Scripts du dépôt                                     |
+| ---------------------------- | ------------------------------------------------------------------------------- | ----------------------------- | ---------------------------------------------------- |
+| Style                        | PHP-CS-Fixer (règles Symfony + risky)                                           | Prettier                      | Prettier (aussi YAML et Markdown)                    |
+| Analyse statique             | PHPStan niveau max                                                              | TypeScript strict, oxlint     | oxlint                                               |
+| Tests                        | PHPUnit, sur PostgreSQL (une transaction annulée par test), API appelée en HTTP | Vitest + Testing Library      | `node:test`, à côté du script testé (aussi `media/`) |
+| Tout d'un coup, en parallèle | `php bin/qa`, dans `apps/api`                                                   | `npm run qa`, dans `apps/web` | `npm run qa`, à la racine                            |
 
 Le front et les scripts du dépôt partagent le même style : `.prettierrc.json` et `.nvmrc` sont à la racine. La stack Docker se vérifie avec `node docker/qa.mjs`, depuis la racine.
