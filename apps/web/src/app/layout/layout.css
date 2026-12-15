@@ -220,6 +220,31 @@ main:focus {
   max-width: 640px;
 }
 
+.foot-side {
+  display: grid;
+  gap: 10px;
+}
+
+.foot-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 20px;
+}
+
+.foot-links a {
+  /* A finger needs a taller target than the line of text. */
+  display: inline-block;
+  padding-block: 10px;
+  color: var(--ink);
+  text-decoration: underline;
+  text-decoration-color: var(--line2);
+  text-underline-offset: 3px;
+}
+
+.foot-links a:hover {
+  text-decoration-color: var(--ink);
+}
+
 .boot {
   min-height: 70vh;
   display: grid;

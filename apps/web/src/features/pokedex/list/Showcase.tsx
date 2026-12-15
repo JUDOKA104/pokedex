@@ -9,7 +9,7 @@ const STARS = [1, 4, 7, 25]
 
 export function Showcase({ shiny }: { shiny: boolean }) {
   const { byId } = usePokedex()
-  const { locale } = useI18n()
+  const { locale, path } = useI18n()
 
   return (
     <div className="showcase">
@@ -21,7 +21,7 @@ export function Showcase({ shiny }: { shiny: boolean }) {
             src && (
               <Link
                 key={entry.id}
-                to={`/pokemon/${entry.slug}`}
+                to={path(`/pokemon/${entry.slug}`)}
                 tabIndex={-1}
                 title={entry.names[locale]}
               >

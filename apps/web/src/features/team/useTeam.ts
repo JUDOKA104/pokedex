@@ -27,7 +27,7 @@ export interface TeamActions {
 export function useTeam(): TeamActions {
   const state = useTeamState()
   const pokedex = usePokedex()
-  const { t, locale } = useI18n()
+  const { t, locale, path } = useI18n()
   const team = useMemo(() => activeTeam(state), [state])
 
   const save = useCallback(
@@ -61,7 +61,7 @@ export function useTeam(): TeamActions {
         showToast({
           message: t.team.replaced(name, previous.names[locale]),
           image: picture(entry),
-          action: { label: t.team.see, to: '/team' },
+          action: { label: t.team.see, to: path('/team') },
         })
         return
       }
@@ -69,7 +69,7 @@ export function useTeam(): TeamActions {
         showToast({
           message: t.team.full,
           tone: 'warning',
-          action: { label: t.team.see, to: '/team' },
+          action: { label: t.team.see, to: path('/team') },
         })
         return
       }
@@ -77,10 +77,10 @@ export function useTeam(): TeamActions {
       showToast({
         message: t.team.added(name),
         image: picture(entry),
-        action: { label: t.team.see, to: '/team' },
+        action: { label: t.team.see, to: path('/team') },
       })
     },
-    [locale, pokedex, remove, save, t],
+    [locale, path, pokedex, remove, save, t],
   )
 
   const has = useCallback((id: number) => team.members.includes(id), [team])

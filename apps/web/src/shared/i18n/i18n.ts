@@ -2,12 +2,20 @@ import type { Locale } from '@/shared/api/types'
 import { createPersistedStore, useStore } from '@/shared/lib/store'
 import { en } from './messages/en'
 import { fr, type Messages } from './messages/fr'
+import { isLocale, localize } from './paths'
 
 const MESSAGES: Record<Locale, Messages> = { fr, en }
 
-const isLocale = (value: unknown): value is Locale => value === 'fr' || value === 'en'
+// One function per language, the same at every render: components can depend on it.
+const PATHS: Record<Locale, (path: string) => string> = {
+  fr: (path) => localize(path, 'fr'),
+  en: (path) => localize(path, 'en'),
+}
 
-/** The language of the interface and of the data: saved, else the browser's, else French. */
+/**
+ * The language of the interface and of the data. The address decides it (its route sets it here);
+ * kept for the next visit, it picks the language of an address that has none.
+ */
 export const localeStore = createPersistedStore<Locale>(
   'pokedex.locale',
   () => (navigator.language.toLowerCase().startsWith('en') ? 'en' : 'fr'),
@@ -18,10 +26,15 @@ export function getLocale(): Locale {
   return localeStore.get()
 }
 
-export function useI18n(): { locale: Locale; t: Messages } {
+export function useI18n(): { locale: Locale; t: Messages; path: (path: string) => string } {
   const locale = useStore(localeStore)
 
-  return { locale, t: MESSAGES[locale] }
+  return { locale, t: MESSAGES[locale], path: PATHS[locale] }
+}
+
+/** An address of the app in the current language, for code that runs outside of a component. */
+export function localePath(path: string): string {
+  return localize(path, localeStore.get())
 }
 
 export function formatNumber(value: number, locale: Locale, digits = 1): string {

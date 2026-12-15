@@ -14,7 +14,7 @@ interface Props {
 
 /** Every form of the species: Mega Evolutions, Gigantamax, regional forms… one click away. */
 export function FormsRail({ forms, current, shiny }: Props) {
-  const { t } = useI18n()
+  const { t, path } = useI18n()
   const { byId } = usePokedex()
   const rail = useRef<HTMLUListElement>(null)
   const clickedAt = useRef<number | null>(null)
@@ -43,7 +43,7 @@ export function FormsRail({ forms, current, shiny }: Props) {
           return (
             <li key={form.id}>
               <Link
-                to={`/pokemon/${form.slug}`}
+                to={path(`/pokemon/${form.slug}`)}
                 preventScrollReset
                 onClick={() => {
                   clickedAt.current = rail.current?.getBoundingClientRect().top ?? null

@@ -3,6 +3,8 @@ import type { FormKind, LearnMethod, MoveCategory } from '@/shared/api/types'
 const plural = (count: number, one: string, many: string) => (count > 1 ? many : one)
 
 /** Every text of the interface, in French: the reference, which en.ts follows. */
+import { noticeFr, privacyFr } from './legal-fr'
+
 export const fr = {
   common: {
     skip: 'Aller au contenu',
@@ -29,6 +31,15 @@ export const fr = {
     legal:
       'Données et images : PokéAPI et Pokémon Showdown. Pokémon et les noms associés sont des marques de Nintendo, Game Freak et The Pokémon Company. Projet indépendant, sans lien avec ces sociétés.',
     project: 'Projet de formation IPSSI, code ouvert sous licence MIT.',
+    links: 'Informations légales',
+  },
+  legal: {
+    notice: noticeFr,
+    privacy: privacyFr,
+    contents: 'Sur cette page',
+    noticeLink: 'Mentions légales',
+    privacyLink: 'Confidentialité',
+    newTab: '(nouvel onglet)',
   },
   boot: 'Chargement du Pokédex…',
   errors: {
@@ -43,6 +54,7 @@ export const fr = {
       too_many_attempts: 'Trop de tentatives : réessayez dans quelques minutes.',
       too_many_requests: 'Trop de demandes d’affilée : patientez un instant.',
       email_taken: 'Un compte utilise déjà cet email.',
+      wrong_password: 'Mot de passe incorrect.',
       unauthenticated: 'Votre session a expiré : reconnectez-vous.',
       invalid_input: 'Cette saisie n’est pas acceptée.',
       internal_error: 'Une erreur est survenue de notre côté. Réessayez plus tard.',
@@ -53,6 +65,7 @@ export const fr = {
       invalid_format: 'Cette adresse email n’est pas valide.',
       strict_check_failed: 'Cette adresse email n’est pas valide.',
       too_short: 'Au moins 12 caractères.',
+      is_equal: 'Choisissez un mot de passe différent de l’actuel.',
       too_long: 'Trop long.',
       password_strength:
         'Trop facile à deviner : allongez-le, ou mélangez mots, chiffres et symboles.',
@@ -304,7 +317,15 @@ export const fr = {
     nameLabel: 'Nom de l’équipe',
     rename: 'Renommer',
     delete: 'Supprimer',
-    deleteConfirm: (name: string) => `Supprimer l’équipe « ${name} » ? C’est définitif.`,
+    showdownTitle: 'Pokémon Showdown',
+    showdownText:
+      'Copiez l’équipe, puis collez-la dans le constructeur d’équipes de Showdown, avec « Import from text ».',
+    showdownEmpty: 'Ajoutez des Pokémon pour exporter l’équipe.',
+    showdownCopy: 'Copier pour Showdown',
+    showdownCopied: 'Équipe copiée : collez-la dans Showdown.',
+    showdownLabel: 'L’équipe au format de Showdown',
+    deleteTitle: (name: string) => `Supprimer l’équipe « ${name} » ?`,
+    deleteText: 'L’équipe et son lien de partage disparaissent. C’est définitif.',
     deleted: (name: string) => `Équipe « ${name} » supprimée`,
     clear: 'Vider l’équipe',
     slotEmpty: 'Ajouter un Pokémon',
@@ -358,6 +379,38 @@ export const fr = {
     created: 'Compte créé : bienvenue !',
     signedOut: 'Vous êtes déconnecté.',
     signedInAs: (email: string) => `Connecté : ${email}`,
+  },
+  account: {
+    kicker: 'Mon compte',
+    title: 'Votre compte',
+    memberSince: (date: string) => `Membre depuis le ${date}`,
+    teams: (count: number) => plural(count, 'équipe enregistrée', 'équipes enregistrées'),
+    emailTitle: 'Adresse email',
+    emailText: 'Elle sert à vous connecter. Aucun message n’y est envoyé.',
+    newEmail: 'Nouvelle adresse email',
+    currentPassword: 'Mot de passe actuel',
+    saveEmail: 'Changer l’email',
+    emailChanged: 'Adresse email modifiée.',
+    passwordTitle: 'Mot de passe',
+    passwordText: 'Vos autres appareils seront déconnectés.',
+    newPassword: 'Nouveau mot de passe',
+    savePassword: 'Changer le mot de passe',
+    passwordChanged: 'Mot de passe modifié. Vos autres appareils sont déconnectés.',
+    dataTitle: 'Vos données',
+    dataText:
+      'Votre compte et vos équipes, dans un fichier JSON que vous pouvez garder ou réutiliser.',
+    export: 'Télécharger mes données',
+    privacyLink: 'Ce que le site conserve, et pourquoi',
+    dangerTitle: 'Supprimer le compte',
+    dangerText:
+      'Le compte et ses équipes sont effacés tout de suite, et leurs liens de partage cessent de fonctionner.',
+    delete: 'Supprimer mon compte',
+    deleteTitle: 'Supprimer votre compte ?',
+    deleteText:
+      'C’est définitif : ni le compte ni ses équipes ne pourront être récupérés. Pensez à télécharger vos données avant.',
+    deletePassword: 'Saisissez votre mot de passe pour confirmer.',
+    deleteConfirm: 'Supprimer définitivement',
+    deleted: 'Votre compte a été supprimé.',
   },
   palette: {
     title: 'Recherche rapide',

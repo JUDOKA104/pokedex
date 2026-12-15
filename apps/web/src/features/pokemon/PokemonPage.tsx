@@ -31,7 +31,7 @@ import './pokemon.css'
 
 export function PokemonPage() {
   const { entry, details } = useLoaderData<PokemonData>()
-  const { t, locale } = useI18n()
+  const { t, locale, path } = useI18n()
   const { shiny } = useStore(displayStore)
   const team = useTeam()
   const inTeam = team.has(entry.id)
@@ -59,7 +59,7 @@ export function PokemonPage() {
             <nav aria-label={t.detail.breadcrumb}>
               <ol>
                 <li>
-                  <Link to="/">{t.nav.pokedex}</Link>
+                  <Link to={path('/')}>{t.nav.pokedex}</Link>
                 </li>
                 <CaretRightIcon size={14} aria-hidden />
                 <li aria-current="page">{name}</li>

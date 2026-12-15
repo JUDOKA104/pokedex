@@ -6,7 +6,7 @@ import './layout.css'
 /** An address that leads nowhere, or an API that does not answer. */
 export function RouteError() {
   const error = useRouteError()
-  const { t } = useI18n()
+  const { t, path } = useI18n()
   const missing = isRouteErrorResponse(error) && error.status === 404
 
   return (
@@ -16,7 +16,7 @@ export function RouteError() {
         <h1>{missing ? t.errors.notFoundTitle : t.errors.title}</h1>
         <p>{missing ? t.errors.notFoundText : t.errors.text}</p>
         {missing ? (
-          <Link to="/" className="btn small solid">
+          <Link to={path('/')} className="btn small solid">
             {t.common.backHome}
           </Link>
         ) : (

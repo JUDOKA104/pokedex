@@ -16,17 +16,25 @@ export function checkCredentials(
   signingUp: boolean,
 ): CredentialErrors {
   const errors: CredentialErrors = {}
-  const address = email.trim()
-  if (address === '') {
-    errors.email = 'is_blank'
-  } else if (!EMAIL.test(address)) {
-    errors.email = 'invalid_format'
-  }
-  if (password === '') {
-    errors.password = 'is_blank'
-  } else if (signingUp && [...password].length < MIN_PASSWORD) {
-    errors.password = 'too_short'
-  }
+  const emailError = checkEmail(email)
+  const passwordError = signingUp ? checkNewPassword(password) : checkFilled(password)
+  if (emailError) errors.email = emailError
+  if (passwordError) errors.password = passwordError
 
   return errors
+}
+
+export function checkEmail(email: string): string | null {
+  const address = email.trim()
+  if (address === '') return 'is_blank'
+  return EMAIL.test(address) ? null : 'invalid_format'
+}
+
+export function checkNewPassword(password: string): string | null {
+  if (password === '') return 'is_blank'
+  return [...password].length < MIN_PASSWORD ? 'too_short' : null
+}
+
+export function checkFilled(value: string): string | null {
+  return value === '' ? 'is_blank' : null
 }

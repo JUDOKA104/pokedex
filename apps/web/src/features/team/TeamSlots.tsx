@@ -16,7 +16,7 @@ interface Props {
 }
 
 export function TeamSlots({ members, shiny, onRemove }: Props) {
-  const { t, locale } = useI18n()
+  const { t, locale, path } = useI18n()
   const free = onRemove ? MAX_MEMBERS - members.length : 0
 
   return (
@@ -29,7 +29,7 @@ export function TeamSlots({ members, shiny, onRemove }: Props) {
             className="slot"
             style={{ '--c': typeColor(entry.types[0]) } as CSSProperties}
           >
-            <Link to={`/pokemon/${entry.slug}`}>
+            <Link to={path(`/pokemon/${entry.slug}`)}>
               <span className="slot-sprite">
                 {picture && <img src={picture} alt="" width={130} height={130} />}
               </span>
@@ -51,7 +51,7 @@ export function TeamSlots({ members, shiny, onRemove }: Props) {
       })}
       {Array.from({ length: free }, (_, index) => (
         <li key={`free-${index}`}>
-          <Link to="/" className="slot add">
+          <Link to={path('/')} className="slot add">
             <PlusIcon size={28} weight="bold" aria-hidden />
             {t.team.slotEmpty}
           </Link>

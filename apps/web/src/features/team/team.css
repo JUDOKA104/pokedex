@@ -282,6 +282,43 @@
   vertical-align: -1px;
 }
 
+.team-side {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.showdown {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 14px;
+}
+
+.showdown .panel-head {
+  margin-bottom: 0;
+}
+
+.showdown textarea {
+  width: 100%;
+  padding: 12px 14px;
+  border: 1px solid var(--line2);
+  border-radius: 12px;
+  background: var(--bg);
+  color: var(--ink2);
+  font:
+    13.5px / 1.5 ui-monospace,
+    'Cascadia Code',
+    Consolas,
+    monospace;
+  resize: vertical;
+}
+
+.showdown textarea:focus {
+  outline: none;
+  border-color: rgb(255 255 255 / 40%);
+}
+
 .share {
   display: flex;
   flex-direction: column;
