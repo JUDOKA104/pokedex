@@ -1,6 +1,6 @@
 # Pokédex
 
-Un Pokédex complet : tous les Pokémon importés depuis [PokéAPI](https://pokeapi.co), une fiche par Pokémon et une équipe de six à composer et enregistrer.
+Un Pokédex complet, en français et en anglais : tous les Pokémon importés depuis [PokéAPI](https://pokeapi.co), une fiche par Pokémon, et des comptes pour composer, enregistrer et partager des équipes de six.
 
 Projet fil rouge de la formation « Révisions JavaScript, PHP, Git et Docker » (IPSSI, décembre 2026), poussé plus loin que le sujet de départ.
 
@@ -23,20 +23,22 @@ Prérequis : Docker Desktop (ou Docker Engine avec Compose), et Node 24 pour les
 ```bash
 node docker/init-env.mjs             # une seule fois : crée .env avec des identifiants aléatoires
 docker compose up --detach --wait   # construit les images, puis démarre PostgreSQL, l'API et le front
-docker compose exec api php bin/console pokeapi:import   # remplit la base depuis PokéAPI (une quinzaine de secondes)
+docker compose exec api php bin/console pokeapi:import   # remplit la base depuis PokéAPI (une trentaine de secondes)
 node docker/qa.mjs                   # démarre la stack si besoin, puis vérifie chaque service
 docker compose down                  # arrête la stack (ajouter --volumes pour vider la base)
 ```
 
-L'import copie les 1 025 espèces et leurs 1 351 formes (régionales, Méga-Évolutions, Gigamax…), avec leurs textes en français, types, talents (cachés compris), statistiques, capacités, évolutions, images (sprites animés compris) et cris. Le relancer ne réécrit que ce qui a changé ; `--limit=151` s'arrête aux 151 premières espèces. Le schéma est décrit dans [docs/architecture.md](docs/architecture.md#données).
+L'import copie les 1 025 espèces et leurs 1 351 formes (régionales, Méga-Évolutions, Gigamax…), avec leurs textes en français et en anglais, types, talents (cachés compris), statistiques, capacités, évolutions, images (sprites animés compris) et cris. Le relancer ne réécrit que ce qui a changé ; `--limit=151` s'arrête aux 151 premières espèces. Le schéma est décrit dans [docs/architecture.md](docs/architecture.md#données).
 
 | Service               | Adresse                                                    |
 | --------------------- | ---------------------------------------------------------- |
 | Front (Vite)          | http://localhost:5173                                      |
-| API (Apache, Symfony) | http://localhost:8080/api/health                           |
+| API (Apache, Symfony) | http://localhost:8080/api/pokedex                          |
 | PostgreSQL            | `localhost:5433`, base `pokedex`, identifiants dans `.env` |
 
 Aucun identifiant n'est versionné : `.env` est ignoré par Git, et `.env.example` liste les réglages attendus. Pour repartir d'identifiants neufs, supprimer `.env` et le volume de la base (`docker compose down --volumes`), puis relancer `node docker/init-env.mjs`.
+
+Les routes de l'API, les comptes et leur sécurité sont décrits dans [docs/architecture.md](docs/architecture.md#api).
 
 Le code de `apps/` est monté dans les conteneurs : une modification s'applique sans reconstruire les images. Les dépendances sont installées dans les images, et mises à jour au démarrage si un fichier lock a changé. Les migrations Doctrine sont jouées à chaque démarrage de l'API.
 
