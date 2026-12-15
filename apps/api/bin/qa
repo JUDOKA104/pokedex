@@ -1,0 +1,173 @@
+#!/usr/bin/env php
+<?php
+
+declare(strict_types=1);
+
+/*
+ * Runs every quality check of the API in parallel, then prints each report.
+ * Same entry point locally and in CI: `php bin/qa`, or `php bin/qa --fix` to fix the coding style first.
+ * In GitHub Actions, it also publishes the results as a step output, read by the CI job.
+ */
+
+use Symfony\Component\Process\Process;
+
+require dirname(__DIR__).'/vendor/autoload.php';
+
+const JUNIT_REPORT = 'var/reports/phpunit.junit.xml';
+
+chdir(dirname(__DIR__));
+
+$options = getopt('', ['fix']);
+$fix = false !== $options && array_key_exists('fix', $options);
+$inGithubActions = 'true' === getenv('GITHUB_ACTIONS');
+$colors = $inGithubActions || stream_isatty(\STDOUT);
+$ansi = $colors ? '--ansi' : '--no-ansi';
+
+// PHPStan reads the compiled dev container: it must exist before the checks start.
+new Process([\PHP_BINARY, 'bin/console', 'cache:warmup', '--env=dev', '--quiet'])->mustRun();
+if (!is_dir(dirname(JUNIT_REPORT))) {
+    mkdir(dirname(JUNIT_REPORT), recursive: true);
+}
+
+$checks = [
+    'Coding style' => [
+        'tool' => 'PHP-CS-Fixer',
+        'command' => ['vendor/bin/php-cs-fixer', 'fix', ...($fix ? [] : ['--dry-run', '--diff']), '--show-progress=none', $ansi],
+        'describe' => static fn (string $output): string => describeCodingStyle($output, $fix),
+    ],
+    'Static analysis' => [
+        'tool' => 'PHPStan, level max',
+        'command' => ['vendor/bin/phpstan', 'analyse', '--memory-limit=512M', '--no-progress', $ansi],
+        'describe' => describeStaticAnalysis(...),
+    ],
+    'Tests' => [
+        'tool' => 'PHPUnit',
+        'command' => ['vendor/bin/phpunit', '--no-progress', '--log-junit', JUNIT_REPORT, $colors ? '--colors=always' : '--colors=never'],
+        'describe' => static fn (): string => describeJunitReport(JUNIT_REPORT),
+    ],
+];
+
+// The output of each check is kept in the order it was written, standard and error output mixed.
+$processes = [];
+$outputs = array_fill_keys(array_keys($checks), '');
+foreach ($checks as $name => $check) {
+    $processes[$name] = new Process([\PHP_BINARY, ...$check['command']], timeout: null);
+    $processes[$name]->start(static function (string $type, string $buffer) use (&$outputs, $name): void {
+        $outputs[$name] .= $buffer;
+    });
+}
+
+// Report each check as soon as it ends, with its own duration.
+$startedAt = microtime(true);
+$results = [];
+while ([] !== $processes) {
+    foreach ($processes as $name => $process) {
+        if ($process->isRunning()) {
+            continue;
+        }
+
+        unset($processes[$name]);
+        $result = collectResult($name, $checks[$name], $process->isSuccessful(), $outputs[$name], microtime(true) - $startedAt);
+        $results[] = $result;
+        printf("\n%s %s (%.1fs)%s\n", $result['passed'] ? '[PASS]' : '[FAIL]', $name, $result['seconds'], '' === $result['details'] ? '' : ', '.$result['details']);
+        if (!$result['passed']) {
+            echo $outputs[$name];
+        }
+    }
+    usleep(20_000);
+}
+
+$failed = array_column(array_filter($results, static fn (array $result): bool => !$result['passed']), 'name');
+echo [] === $failed ? "\nEvery check passed.\n" : sprintf("\nFailed: %s.\n", implode(', ', $failed));
+
+// In GitHub Actions, the results go to the CI job, which writes a single report for every app.
+$outputPath = getenv('GITHUB_OUTPUT');
+if (false !== $outputPath && '' !== $outputPath) {
+    // The report keeps the declared order of the checks, whatever order they ended in.
+    $order = array_flip(array_keys($checks));
+    usort($results, static fn (array $a, array $b): int => $order[$a['name']] <=> $order[$b['name']]);
+    $report = ['app' => 'API', 'checks' => $results];
+    file_put_contents($outputPath, 'report='.json_encode($report, \JSON_THROW_ON_ERROR | \JSON_UNESCAPED_SLASHES | \JSON_UNESCAPED_UNICODE)."\n", \FILE_APPEND);
+}
+
+exit([] === $failed ? 0 : 1);
+
+/**
+ * @param array{tool: string, describe: Closure(string, bool): string} $check
+ *
+ * @return array{name: string, tool: string, passed: bool, seconds: float, details: string, output: string}
+ */
+function collectResult(string $name, array $check, bool $passed, string $output, float $seconds): array
+{
+    return [
+        'name' => $name,
+        'tool' => $check['tool'],
+        'passed' => $passed,
+        'seconds' => round($seconds, 1),
+        'details' => $check['describe'](stripAnsi($output), $passed),
+        'output' => $passed ? '' : lastLines($output, 80),
+    ];
+}
+
+/**
+ * Returns "12 files, 0 to fix" from the summary line of PHP-CS-Fixer.
+ */
+function describeCodingStyle(string $output, bool $fix): string
+{
+    if (1 !== preg_match('/(?:Found|Fixed) (\d+) of (\d+) files?/', $output, $matches)) {
+        return '';
+    }
+
+    return sprintf('%s, %d %s', plural((int) $matches[2], 'file'), (int) $matches[1], $fix ? 'fixed' : 'to fix');
+}
+
+/**
+ * Returns "0 errors" from the report of PHPStan.
+ */
+function describeStaticAnalysis(string $output, bool $passed): string
+{
+    if ($passed) {
+        return plural(0, 'error');
+    }
+
+    // No error count while the check failed: PHPStan itself crashed, see its output.
+    return 1 === preg_match('/Found (\d+) errors?/', $output, $matches) ? plural((int) $matches[1], 'error') : '';
+}
+
+/**
+ * Returns "3 tests, 12 assertions" (plus failures), or an empty string when PHPUnit wrote no report.
+ */
+function describeJunitReport(string $path): string
+{
+    $report = is_file($path) ? simplexml_load_file($path) : false;
+    $suite = false === $report ? null : $report->testsuite[0];
+    if (null === $suite) {
+        return '';
+    }
+
+    $parts = [plural((int) $suite['tests'], 'test'), plural((int) $suite['assertions'], 'assertion')];
+    $failures = (int) $suite['failures'] + (int) $suite['errors'];
+    if ($failures > 0) {
+        $parts[] = sprintf('%d failed', $failures);
+    }
+
+    return implode(', ', $parts);
+}
+
+/**
+ * Keeps the end of a long output: the report of a failed check is at its end.
+ */
+function lastLines(string $text, int $count): string
+{
+    return implode("\n", array_slice(explode("\n", rtrim($text)), -$count));
+}
+
+function plural(int $count, string $word): string
+{
+    return sprintf('%d %s%s', $count, $word, 1 === $count ? '' : 's');
+}
+
+function stripAnsi(string $text): string
+{
+    return preg_replace('/\e\[[0-9;]*[A-Za-z]/', '', $text) ?? $text;
+}

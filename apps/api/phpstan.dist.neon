@@ -1,0 +1,14 @@
+parameters:
+    level: max
+    # Inside var/: kept between runs locally and cached in CI.
+    tmpDir: var/cache/phpstan
+    # bin/console and public/index.php are Symfony Runtime entry points: not analysed.
+    paths:
+        - bin/qa
+        - config/
+        - src/
+        - tests/
+    excludePaths:
+        - config/reference.php
+    symfony:
+        containerXmlPath: var/cache/dev/App_KernelDevDebugContainer.xml
