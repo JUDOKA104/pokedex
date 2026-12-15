@@ -64,6 +64,7 @@ final readonly class ReferenceMapper
             slug: $slug,
             names: $this->localizer->names($item->list('names'), $slug),
             spriteUrl: $item->nullableString('sprites.default'),
+            descriptions: $this->localizer->latestTexts($item->list('flavor_text_entries'), 'text'),
         );
     }
 

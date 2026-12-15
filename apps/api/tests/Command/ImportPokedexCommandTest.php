@@ -40,13 +40,16 @@ final class ImportPokedexCommandTest extends KernelTestCase
 
         $this->command->assertCommandIsSuccessful();
         self::assertSame([
-            'species' => 3, 'pokemon' => 5, 'type' => 3, 'ability' => 3, 'move' => 3, 'item' => 0, 'egg_group' => 2,
+            'species' => 3, 'pokemon' => 5, 'type' => 3, 'ability' => 3, 'move' => 3, 'item' => 1, 'egg_group' => 2,
             'pokemon_move' => 12, 'pokemon_ability' => 9, 'species_egg_group' => 6, 'type_efficacy' => 9, 'evolution' => 2,
             // One row of texts per language of the site.
             'species_translation' => 6, 'pokemon_translation' => 10, 'type_translation' => 6, 'ability_translation' => 6,
-            'move_translation' => 6, 'item_translation' => 0, 'egg_group_translation' => 4, 'dataset' => 1,
+            'move_translation' => 6, 'item_translation' => 2, 'egg_group_translation' => 4, 'dataset' => 1,
         ], $this->rowCounts());
         self::assertMatchesRegularExpression('/Moves learnt\s+12/', $this->command->getDisplay());
+
+        // Its text names Venusaur: Venusaurite goes to Mega Venusaur. Charizardite X has no form here, and is left out.
+        self::assertSame([[10033, 'venusaurite']], $this->rows('SELECT p.id, i.slug FROM pokemon p JOIN item i ON i.id = p.form_item_id'));
 
         self::assertSame(
             [['fr', 'Florizarre', 'Pokémon Graine'], ['en', 'Venusaur', 'Seed Pokémon']],

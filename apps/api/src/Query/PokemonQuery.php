@@ -8,8 +8,8 @@ use App\Enum\Locale;
 use Doctrine\DBAL\Connection;
 
 /**
- * Everything the page of a Pokémon shows, in one language: its species, abilities, forms, evolution family,
- * moves, and the species before and after it in the national Pokédex.
+ * Everything the page of a Pokémon shows, in one language: its species, abilities, forms and what triggers them,
+ * evolution family, moves, and the species before and after it in the national Pokédex.
  *
  * PostgreSQL writes the JSON: PHP passes it on as is.
  */
@@ -24,6 +24,22 @@ final readonly class PokemonQuery
             'formName', pt.form_name,
             'kind', p.form_kind,
             'battleOnly', p.is_battle_only,
+            -- What makes the form appear in battle: the item it holds, or the move it knows (Mega Rayquaza).
+            'formItem', CASE WHEN fi.id IS NOT NULL THEN json_build_object('slug', fi.slug, 'name', fit.name, 'sprite', media_path(fi.sprite_url, 'full')) END,
+            'formMove', CASE WHEN fm.id IS NOT NULL THEN json_build_object('slug', fm.slug, 'name', fmt.name) END,
+            -- The form it comes from, to compare: its stats, its size.
+            'defaultForm', (
+                SELECT json_build_object(
+                    'id', d.id, 'slug', d.slug, 'name', dt.name, 'height', d.height, 'weight', d.weight,
+                    'stats', json_build_object(
+                        'hp', d.stat_hp, 'attack', d.stat_attack, 'defense', d.stat_defense,
+                        'specialAttack', d.stat_special_attack, 'specialDefense', d.stat_special_defense, 'speed', d.stat_speed
+                    )
+                )
+                FROM pokemon d
+                JOIN pokemon_translation dt ON dt.pokemon_id = d.id AND dt.locale = :locale
+                WHERE d.species_id = s.id AND d.form_kind = 'default' AND d.id <> p.id
+            ),
             'genus', st.genus,
             'description', st.description,
             'generation', s.generation,
@@ -79,21 +95,39 @@ final readonly class PokemonQuery
                 SELECT json_agg(json_build_object(
                     'id', f.id, 'slug', f.slug, 'name', ft.name, 'formName', ft.form_name, 'kind', f.form_kind,
                     'types', array_remove(ARRAY[ft1.slug, ft2.slug], NULL),
-                    'sprite', media_path(coalesce(f.sprite_artwork, f.sprite_home, f.sprite_pixel), 'thumb')
+                    'sprite', media_path(coalesce(f.sprite_artwork, f.sprite_home, f.sprite_pixel), 'thumb'),
+                    'item', CASE WHEN fri.id IS NOT NULL THEN json_build_object('slug', fri.slug, 'name', frit.name, 'sprite', media_path(fri.sprite_url, 'full')) END
                 ) ORDER BY f.id)
                 FROM pokemon f
                 JOIN pokemon_translation ft ON ft.pokemon_id = f.id AND ft.locale = :locale
+                LEFT JOIN item fri ON fri.id = f.form_item_id
+                LEFT JOIN item_translation frit ON frit.item_id = fri.id AND frit.locale = :locale
                 JOIN type ft1 ON ft1.id = f.primary_type_id
                 LEFT JOIN type ft2 ON ft2.id = f.secondary_type_id
                 WHERE f.species_id = s.id
             ),
             'evolution', json_build_object(
-                -- The species of the family, each with its default form.
+                -- The species of the family, each with its default form, and its battle forms: Mega Evolutions,
+                -- Gigantamax, Primal Reversions, with the item or the move each one needs.
                 'species', (
                     SELECT json_agg(json_build_object(
                         'id', cs.id, 'pokemon', cp.id, 'name', cst.name,
                         'types', array_remove(ARRAY[ct1.slug, ct2.slug], NULL),
-                        'sprite', media_path(coalesce(cp.sprite_artwork, cp.sprite_home, cp.sprite_pixel), 'thumb')
+                        'sprite', media_path(coalesce(cp.sprite_artwork, cp.sprite_home, cp.sprite_pixel), 'thumb'),
+                        'battleForms', (
+                            SELECT coalesce(json_agg(json_build_object(
+                                'id', bf.id,
+                                'item', CASE WHEN bi.id IS NOT NULL THEN json_build_object('slug', bi.slug, 'name', bft.name, 'sprite', media_path(bi.sprite_url, 'full')) END,
+                                'move', CASE WHEN bm.id IS NOT NULL THEN json_build_object('slug', bm.slug, 'name', bmt.name) END
+                            ) ORDER BY bf.id), '[]')
+                            FROM pokemon bf
+                            LEFT JOIN item bi ON bi.id = bf.form_item_id
+                            LEFT JOIN item_translation bft ON bft.item_id = bi.id AND bft.locale = :locale
+                            LEFT JOIN move bm ON bm.id = bf.form_move_id
+                            LEFT JOIN move_translation bmt ON bmt.move_id = bm.id AND bmt.locale = :locale
+                            WHERE bf.species_id = cs.id
+                                AND (bf.form_kind IN ('mega', 'gigantamax') OR bf.form_item_id IS NOT NULL OR bf.form_move_id IS NOT NULL)
+                        )
                     ) ORDER BY cs.id)
                     FROM species cs
                     JOIN species_translation cst ON cst.species_id = cs.id AND cst.locale = :locale
@@ -122,8 +156,10 @@ final readonly class PokemonQuery
                     WHERE fs.evolution_chain_id = s.evolution_chain_id
                 )
             ),
+            -- A form without moves of its own (Gigantamax) knows those of its default form.
             'moves', json_build_object(
-                'game', p.moves_version_group,
+                'game', mp.moves_version_group,
+                'from', CASE WHEN mp.id <> p.id THEN mpt.name END,
                 'list', (
                     SELECT coalesce(json_agg(json_build_object(
                         'slug', m.slug, 'name', mt.name, 'description', mt.description, 'type', mty.slug,
@@ -134,7 +170,7 @@ final readonly class PokemonQuery
                     JOIN move m ON m.id = pm.move_id
                     JOIN move_translation mt ON mt.move_id = m.id AND mt.locale = :locale
                     JOIN type mty ON mty.id = m.type_id
-                    WHERE pm.pokemon_id = p.id
+                    WHERE pm.pokemon_id = mp.id
                 )
             ),
             'previous', (
@@ -154,6 +190,15 @@ final readonly class PokemonQuery
         JOIN species_translation st ON st.species_id = s.id AND st.locale = :locale
         JOIN type t1 ON t1.id = p.primary_type_id
         LEFT JOIN type t2 ON t2.id = p.secondary_type_id
+        LEFT JOIN item fi ON fi.id = p.form_item_id
+        LEFT JOIN item_translation fit ON fit.item_id = fi.id AND fit.locale = :locale
+        LEFT JOIN move fm ON fm.id = p.form_move_id
+        LEFT JOIN move_translation fmt ON fmt.move_id = fm.id AND fmt.locale = :locale
+        JOIN pokemon mp ON mp.id = CASE
+            WHEN p.moves_version_group IS NOT NULL THEN p.id
+            ELSE coalesce((SELECT d.id FROM pokemon d WHERE d.species_id = p.species_id AND d.form_kind = 'default'), p.id)
+        END
+        JOIN pokemon_translation mpt ON mpt.pokemon_id = mp.id AND mpt.locale = :locale
         WHERE p.id = :id
         SQL;
 
