@@ -50,14 +50,15 @@ final readonly class PokemonQuery
                 'hp', p.effort_hp, 'attack', p.effort_attack, 'defense', p.effort_defense,
                 'specialAttack', p.effort_special_attack, 'specialDefense', p.effort_special_defense, 'speed', p.effort_speed
             ),
+            -- Each image: {"src", "width", "height"}, or null when PokéAPI has none.
             'sprites', json_build_object(
-                'artwork', p.sprite_artwork, 'artworkShiny', p.sprite_artwork_shiny,
-                'home', p.sprite_home, 'homeShiny', p.sprite_home_shiny,
-                'animated', p.sprite_animated, 'animatedBack', p.sprite_animated_back,
-                'animatedShiny', p.sprite_animated_shiny, 'animatedBackShiny', p.sprite_animated_back_shiny,
-                'pixel', p.sprite_pixel
+                'artwork', media_image(p.sprite_artwork, 'full'), 'artworkShiny', media_image(p.sprite_artwork_shiny, 'full'),
+                'home', media_image(p.sprite_home, 'full'), 'homeShiny', media_image(p.sprite_home_shiny, 'full'),
+                'animated', media_image(p.sprite_animated, 'full'), 'animatedBack', media_image(p.sprite_animated_back, 'full'),
+                'animatedShiny', media_image(p.sprite_animated_shiny, 'full'), 'animatedBackShiny', media_image(p.sprite_animated_back_shiny, 'full'),
+                'pixel', media_image(p.sprite_pixel, 'full')
             ),
-            'cries', json_build_object('latest', p.cry_url, 'legacy', p.cry_legacy_url),
+            'cries', json_build_object('latest', media_path(p.cry_url, 'full'), 'legacy', media_path(p.cry_legacy_url, 'full')),
             'abilities', (
                 SELECT coalesce(json_agg(json_build_object(
                     'slug', a.slug, 'name', at.name, 'description', at.description, 'hidden', pa.is_hidden
@@ -78,7 +79,7 @@ final readonly class PokemonQuery
                 SELECT json_agg(json_build_object(
                     'id', f.id, 'slug', f.slug, 'name', ft.name, 'formName', ft.form_name, 'kind', f.form_kind,
                     'types', array_remove(ARRAY[ft1.slug, ft2.slug], NULL),
-                    'sprite', coalesce(f.sprite_artwork, f.sprite_home, f.sprite_pixel)
+                    'sprite', media_path(coalesce(f.sprite_artwork, f.sprite_home, f.sprite_pixel), 'thumb')
                 ) ORDER BY f.id)
                 FROM pokemon f
                 JOIN pokemon_translation ft ON ft.pokemon_id = f.id AND ft.locale = :locale
@@ -92,7 +93,7 @@ final readonly class PokemonQuery
                     SELECT json_agg(json_build_object(
                         'id', cs.id, 'pokemon', cp.id, 'name', cst.name,
                         'types', array_remove(ARRAY[ct1.slug, ct2.slug], NULL),
-                        'sprite', coalesce(cp.sprite_artwork, cp.sprite_home, cp.sprite_pixel)
+                        'sprite', media_path(coalesce(cp.sprite_artwork, cp.sprite_home, cp.sprite_pixel), 'thumb')
                     ) ORDER BY cs.id)
                     FROM species cs
                     JOIN species_translation cst ON cst.species_id = cs.id AND cst.locale = :locale
@@ -105,8 +106,8 @@ final readonly class PokemonQuery
                 'links', (
                     SELECT coalesce(json_agg(json_build_object(
                         'from', e.from_species_id, 'to', e.to_species_id, 'trigger', e.trigger, 'minLevel', e.min_level,
-                        'item', CASE WHEN i.id IS NOT NULL THEN json_build_object('slug', i.slug, 'name', it.name, 'sprite', i.sprite_url) END,
-                        'heldItem', CASE WHEN h.id IS NOT NULL THEN json_build_object('slug', h.slug, 'name', ht.name, 'sprite', h.sprite_url) END,
+                        'item', CASE WHEN i.id IS NOT NULL THEN json_build_object('slug', i.slug, 'name', it.name, 'sprite', media_path(i.sprite_url, 'full')) END,
+                        'heldItem', CASE WHEN h.id IS NOT NULL THEN json_build_object('slug', h.slug, 'name', ht.name, 'sprite', media_path(h.sprite_url, 'full')) END,
                         'knownMove', CASE WHEN m.id IS NOT NULL THEN json_build_object('slug', m.slug, 'name', mt.name) END,
                         'conditions', e.conditions
                     ) ORDER BY e.from_species_id, e.to_species_id, e.position), '[]')
