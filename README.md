@@ -24,11 +24,15 @@ Prérequis : Docker Desktop (ou Docker Engine avec Compose), et Node 24 pour les
 node docker/init-env.mjs             # une seule fois : crée .env avec des identifiants aléatoires
 docker compose up --detach --wait   # construit les images, puis démarre PostgreSQL, l'API et le front
 docker compose exec api php bin/console pokeapi:import   # remplit la base depuis PokéAPI (une trentaine de secondes)
+npm install && node media/build.mjs  # images en AVIF et WebP, GIF animés et cris : servis par le site (4 min la première fois)
+docker compose exec api php bin/console pokedex:export   # garde le tout dans apps/api/data/pokedex.gz
 node docker/qa.mjs                   # démarre la stack si besoin, puis vérifie chaque service
 docker compose down                  # arrête la stack (ajouter --volumes pour vider la base)
 ```
 
 L'import copie les 1 025 espèces et leurs 1 351 formes (régionales, Méga-Évolutions, Gigamax…), avec leurs textes en français et en anglais, types, talents (cachés compris), statistiques, capacités, évolutions, images (sprites animés compris) et cris. Le relancer ne réécrit que ce qui a changé ; `--limit=151` s'arrête aux 151 premières espèces. Le schéma est décrit dans [docs/architecture.md](docs/architecture.md#données).
+
+`node media/build.mjs` télécharge chaque image et chaque cri une fois, les convertit et les enregistre : l'API renvoie alors nos adresses (`/media/…`) au lieu de celles de GitHub. Les téléchargements restent dans `.cache/media` : une nouvelle passe ne traite que ce qui a changé. Tant qu'une image n'est pas traitée, l'API renvoie sa source. Avec l'archive de `pokedex:export`, une base vide se remplit seule au démarrage de l'API, sans PokéAPI ([détails](docs/architecture.md#archive)).
 
 | Service               | Adresse                                                    |
 | --------------------- | ---------------------------------------------------------- |
@@ -61,7 +65,7 @@ npm install
 npm run dev          # http://localhost:5173
 npm run qa           # format, lint, tests et build (types compris), en parallèle
 
-# Scripts du dépôt (docker/, scripts/, .github/), depuis la racine
+# Scripts du dépôt (docker/, media/, scripts/, .github/), depuis la racine
 npm install
 npm run qa           # format (aussi YAML et Markdown), lint et tests, en parallèle
 npm run format       # corrige le format
