@@ -1,0 +1,122 @@
+import type { PokedexIndex, PokemonSummary } from '@/shared/api/types'
+
+/* A small Pokédex, shaped like the answer of GET /api/pokedex, for the tests. */
+
+function pokemon(
+  entry: Omit<PokemonSummary, 'tags' | 'sprite'> & Partial<PokemonSummary>,
+): PokemonSummary {
+  return { tags: [], sprite: `/media/${entry.slug}.avif`, ...entry }
+}
+
+const type = (slug: string, en: string, fr: string) => ({ slug, names: { en, fr }, icon: null })
+
+export const INDEX: PokedexIndex = {
+  types: [
+    type('normal', 'Normal', 'Normal'),
+    type('fire', 'Fire', 'Feu'),
+    type('water', 'Water', 'Eau'),
+    type('electric', 'Electric', 'Électrik'),
+    type('grass', 'Grass', 'Plante'),
+    type('ground', 'Ground', 'Sol'),
+    type('flying', 'Flying', 'Vol'),
+    type('psychic', 'Psychic', 'Psy'),
+    type('rock', 'Rock', 'Roche'),
+    type('dragon', 'Dragon', 'Dragon'),
+  ],
+  efficacy: {
+    fire: { fire: 50, water: 50, grass: 200, rock: 50, dragon: 50 },
+    water: { fire: 200, water: 50, grass: 50, ground: 200, rock: 200, dragon: 50 },
+    electric: { water: 200, electric: 50, grass: 50, ground: 0, flying: 200, dragon: 50 },
+    grass: { fire: 50, water: 200, grass: 50, ground: 200, flying: 50, rock: 200, dragon: 50 },
+    ground: { fire: 200, electric: 200, grass: 50, flying: 0, rock: 200 },
+    rock: { fire: 200, ground: 50, flying: 200 },
+    dragon: { dragon: 200 },
+  },
+  pokemon: [
+    pokemon({
+      id: 1,
+      species: 1,
+      slug: 'bulbasaur',
+      names: { en: 'Bulbasaur', fr: 'Bulbizarre' },
+      kind: 'default',
+      types: ['grass'],
+      generation: 1,
+      height: 7,
+      weight: 69,
+      stats: [45, 49, 49, 65, 65, 45],
+    }),
+    pokemon({
+      id: 6,
+      species: 6,
+      slug: 'charizard',
+      names: { en: 'Charizard', fr: 'Dracaufeu' },
+      kind: 'default',
+      types: ['fire', 'flying'],
+      generation: 1,
+      height: 17,
+      weight: 905,
+      stats: [78, 84, 78, 109, 85, 100],
+      animated: '/media/charizard.gif',
+    }),
+    pokemon({
+      id: 10034,
+      species: 6,
+      slug: 'charizard-mega-x',
+      names: { en: 'Mega Charizard X', fr: 'Méga-Dracaufeu X' },
+      kind: 'mega',
+      types: ['fire', 'dragon'],
+      generation: 1,
+      height: 17,
+      weight: 1105,
+      stats: [78, 130, 111, 130, 85, 100],
+    }),
+    pokemon({
+      id: 25,
+      species: 25,
+      slug: 'pikachu',
+      names: { en: 'Pikachu', fr: 'Pikachu' },
+      kind: 'default',
+      types: ['electric'],
+      generation: 1,
+      height: 4,
+      weight: 60,
+      stats: [35, 55, 40, 50, 50, 90],
+    }),
+    pokemon({
+      id: 26,
+      species: 26,
+      slug: 'raichu',
+      names: { en: 'Raichu', fr: 'Raichu' },
+      kind: 'default',
+      types: ['electric'],
+      generation: 1,
+      height: 8,
+      weight: 300,
+      stats: [60, 90, 55, 90, 80, 110],
+    }),
+    pokemon({
+      id: 10100,
+      species: 26,
+      slug: 'raichu-alola',
+      names: { en: 'Alolan Raichu', fr: 'Raichu d’Alola' },
+      kind: 'regional',
+      types: ['electric', 'psychic'],
+      generation: 1,
+      height: 7,
+      weight: 210,
+      stats: [60, 85, 50, 95, 85, 110],
+    }),
+    pokemon({
+      id: 258,
+      species: 258,
+      slug: 'mudkip',
+      names: { en: 'Mudkip', fr: 'Gobou' },
+      kind: 'default',
+      types: ['water'],
+      generation: 3,
+      height: 4,
+      weight: 76,
+      stats: [50, 70, 50, 50, 50, 40],
+    }),
+  ],
+}
