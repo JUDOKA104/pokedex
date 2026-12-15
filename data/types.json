@@ -1,0 +1,121 @@
+[
+  {
+    "name": "normal",
+    "names": {
+      "fr": "Normal",
+      "en": "Normal"
+    }
+  },
+  {
+    "name": "fighting",
+    "names": {
+      "fr": "Combat",
+      "en": "Fighting"
+    }
+  },
+  {
+    "name": "flying",
+    "names": {
+      "fr": "Vol",
+      "en": "Flying"
+    }
+  },
+  {
+    "name": "poison",
+    "names": {
+      "fr": "Poison",
+      "en": "Poison"
+    }
+  },
+  {
+    "name": "ground",
+    "names": {
+      "fr": "Sol",
+      "en": "Ground"
+    }
+  },
+  {
+    "name": "rock",
+    "names": {
+      "fr": "Roche",
+      "en": "Rock"
+    }
+  },
+  {
+    "name": "bug",
+    "names": {
+      "fr": "Insecte",
+      "en": "Bug"
+    }
+  },
+  {
+    "name": "ghost",
+    "names": {
+      "fr": "Spectre",
+      "en": "Ghost"
+    }
+  },
+  {
+    "name": "steel",
+    "names": {
+      "fr": "Acier",
+      "en": "Steel"
+    }
+  },
+  {
+    "name": "fire",
+    "names": {
+      "fr": "Feu",
+      "en": "Fire"
+    }
+  },
+  {
+    "name": "water",
+    "names": {
+      "fr": "Eau",
+      "en": "Water"
+    }
+  },
+  {
+    "name": "grass",
+    "names": {
+      "fr": "Plante",
+      "en": "Grass"
+    }
+  },
+  {
+    "name": "electric",
+    "names": {
+      "fr": "Électrik",
+      "en": "Electric"
+    }
+  },
+  {
+    "name": "psychic",
+    "names": {
+      "fr": "Psy",
+      "en": "Psychic"
+    }
+  },
+  {
+    "name": "ice",
+    "names": {
+      "fr": "Glace",
+      "en": "Ice"
+    }
+  },
+  {
+    "name": "dragon",
+    "names": {
+      "fr": "Dragon",
+      "en": "Dragon"
+    }
+  },
+  {
+    "name": "fairy",
+    "names": {
+      "fr": "Fée",
+      "en": "Fairy"
+    }
+  }
+]

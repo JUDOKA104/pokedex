@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Pokédex</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;700&display=swap">
+  <link rel="stylesheet" href="css/style.css">
+  <!-- Scripts run in order, after the HTML is parsed (defer). -->
+  <script src="js/data.js" defer></script>
+  <script src="js/pokedex.js" defer></script>
+  <script src="js/team.js" defer></script>
+  <script src="js/main.js" defer></script>
+</head>
+<body>
+  <div class="app">
+
+    <!-- ===================== View 1: list ===================== -->
+    <section id="view-list" class="view view-list" aria-labelledby="list-title">
+      <header class="topbar">
+        <div class="topbar-row">
+          <div class="brand">
+            <svg class="brand-icon" aria-hidden="true" viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="3"></rect><path d="M8 8h8M8 12h8M8 16h5"></path></svg>
+            <h1 id="list-title" class="brand-name">Pokédex</h1>
+          </div>
+          <button type="button" id="open-team" class="chip">
+            <svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"></circle><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6M16 4.5a3.5 3.5 0 0 1 0 7M21 20c0-2.6-1.6-4.8-4-5.7"></path></svg>
+            <span>Équipe <span id="team-count">0</span>/6</span>
+          </button>
+        </div>
+        <div class="topbar-row topbar-row-tools">
+          <label for="search" class="visually-hidden">Rechercher par nom ou par numéro</label>
+          <div class="search">
+            <svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg>
+            <input id="search" type="search" placeholder="Rechercher" autocomplete="off">
+          </div>
+          <button type="button" id="sort" class="round-button" aria-label="Trier par nom" data-sort="number">#</button>
+        </div>
+        <!-- Step 2 bonus: type filters go here. -->
+        <div id="type-filters" class="type-filters" hidden></div>
+      </header>
+
+      <main class="panel">
+        <!-- Status messages: loading, network error, no result. -->
+        <p id="list-status" class="status" role="status">Chargement des Pokémon…</p>
+        <ul id="pokemon-list" class="grid"></ul>
+        <!-- Step 1 done, step 2 not yet: main.js shows here what your code produced. -->
+        <section id="data-preview" class="data-preview" aria-labelledby="data-preview-title" hidden>
+          <p id="data-preview-title" class="data-preview-banner"></p>
+          <p class="data-preview-text">Voici le Pokémon n° 7, tel que ton code le produit. Leur affichage en cartes, c'est l'étape 2, dans <code>js/pokedex.js</code>.</p>
+          <pre class="data-preview-code"><code id="data-preview-json"></code></pre>
+        </section>
+      </main>
+    </section>
+
+    <!-- ===================== View 2: detail ===================== -->
+    <section id="view-detail" class="view view-detail" aria-labelledby="detail-name" hidden>
+      <svg class="detail-watermark" aria-hidden="true" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="5"></rect><path d="M3 12h18"></path></svg>
+      <header class="detail-header">
+        <button type="button" class="icon-button" data-back aria-label="Retour à la liste">
+          <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M19 12H5M12 19l-7-7 7-7"></path></svg>
+        </button>
+        <h1 id="detail-name" class="detail-name">Nom à remplir</h1>
+        <span id="detail-number" class="detail-number">#???</span>
+      </header>
+
+      <div class="detail-hero">
+        <button type="button" id="detail-prev" class="icon-button icon-button-small" aria-label="Pokémon précédent">
+          <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"></path></svg>
+        </button>
+        <img id="detail-image" class="detail-image" src="" alt="">
+        <button type="button" id="detail-next" class="icon-button icon-button-small" aria-label="Pokémon suivant">
+          <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"></path></svg>
+        </button>
+      </div>
+
+      <main class="panel detail-body">
+        <ul id="detail-types" class="types"></ul>
+
+        <h2 class="detail-title">À propos</h2>
+        <dl class="facts">
+          <div class="facts-item"><dd id="detail-weight">À remplir</dd><dt>Poids</dt></div>
+          <div class="facts-item"><dd id="detail-height">À remplir</dd><dt>Taille</dt></div>
+          <div class="facts-item"><dd id="detail-abilities">À remplir</dd><dt>Capacités</dt></div>
+        </dl>
+        <p id="detail-description" class="detail-description">La description est à remplir dans showDetail (js/pokedex.js).</p>
+
+        <h2 class="detail-title">Statistiques de base</h2>
+        <ul id="detail-stats" class="stats"></ul>
+
+        <div class="detail-actions">
+          <p id="detail-message" class="toast" role="status" hidden></p>
+          <button type="button" id="team-toggle" class="button">Ajouter à l'équipe</button>
+        </div>
+      </main>
+    </section>
+
+    <!-- ===================== View 3: my team ===================== -->
+    <section id="view-team" class="view view-team" aria-labelledby="team-title" hidden>
+      <header class="topbar topbar-team">
+        <button type="button" class="icon-button" data-back aria-label="Retour à la liste">
+          <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M19 12H5M12 19l-7-7 7-7"></path></svg>
+        </button>
+        <h1 id="team-title" class="brand-name">Mon équipe</h1>
+        <span class="chip chip-static"><span><span id="team-count-badge">0</span>/6</span></span>
+      </header>
+
+      <main class="panel team">
+        <ul id="team-slots" class="slots"></ul>
+
+        <section class="summary" aria-labelledby="summary-title">
+          <p id="summary-title" class="summary-title">Résumé</p>
+          <div id="team-summary">
+            <p class="summary-empty">Ajoutez des Pokémon depuis leur fiche : le résumé apparaîtra ici.</p>
+          </div>
+        </section>
+
+        <!-- This form will be handled by PHP on Tuesday. -->
+        <form id="team-form" class="team-form" method="post">
+          <label for="team-name">Nom de l'équipe</label>
+          <input id="team-name" name="name" type="text" placeholder="Ex. : Les invincibles" maxlength="40">
+          <button type="submit" class="button" disabled>Enregistrer l'équipe</button>
+        </form>
+      </main>
+    </section>
+
+    <footer class="credits">
+      Design adapté du <a href="https://www.figma.com/community/file/979132880663340794">Pokédex de Ricardo Schiniegoski</a> (CC BY 4.0).
+      Données : <a href="https://pokeapi.co/">PokéAPI</a>.
+    </footer>
+  </div>
+
+</body>
+</html>

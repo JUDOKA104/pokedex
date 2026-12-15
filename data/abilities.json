@@ -1,0 +1,800 @@
+[
+  {
+    "name": "stench",
+    "names": {
+      "fr": "Puanteur",
+      "en": "Stench"
+    }
+  },
+  {
+    "name": "battle-armor",
+    "names": {
+      "fr": "Armurbaston",
+      "en": "Battle Armor"
+    }
+  },
+  {
+    "name": "sturdy",
+    "names": {
+      "fr": "Fermeté",
+      "en": "Sturdy"
+    }
+  },
+  {
+    "name": "damp",
+    "names": {
+      "fr": "Moiteur",
+      "en": "Damp"
+    }
+  },
+  {
+    "name": "limber",
+    "names": {
+      "fr": "Échauffement",
+      "en": "Limber"
+    }
+  },
+  {
+    "name": "sand-veil",
+    "names": {
+      "fr": "Voile Sable",
+      "en": "Sand Veil"
+    }
+  },
+  {
+    "name": "static",
+    "names": {
+      "fr": "Statik",
+      "en": "Static"
+    }
+  },
+  {
+    "name": "volt-absorb",
+    "names": {
+      "fr": "Absorbe-Volt",
+      "en": "Volt Absorb"
+    }
+  },
+  {
+    "name": "water-absorb",
+    "names": {
+      "fr": "Absorbe-Eau",
+      "en": "Water Absorb"
+    }
+  },
+  {
+    "name": "oblivious",
+    "names": {
+      "fr": "Benêt",
+      "en": "Oblivious"
+    }
+  },
+  {
+    "name": "cloud-nine",
+    "names": {
+      "fr": "Ciel Gris",
+      "en": "Cloud Nine"
+    }
+  },
+  {
+    "name": "compound-eyes",
+    "names": {
+      "fr": "Œil Composé",
+      "en": "Compound Eyes"
+    }
+  },
+  {
+    "name": "insomnia",
+    "names": {
+      "fr": "Insomnia",
+      "en": "Insomnia"
+    }
+  },
+  {
+    "name": "immunity",
+    "names": {
+      "fr": "Vaccin",
+      "en": "Immunity"
+    }
+  },
+  {
+    "name": "flash-fire",
+    "names": {
+      "fr": "Torche",
+      "en": "Flash Fire"
+    }
+  },
+  {
+    "name": "shield-dust",
+    "names": {
+      "fr": "Écran Poudre",
+      "en": "Shield Dust"
+    }
+  },
+  {
+    "name": "own-tempo",
+    "names": {
+      "fr": "Tempo Perso",
+      "en": "Own Tempo"
+    }
+  },
+  {
+    "name": "intimidate",
+    "names": {
+      "fr": "Intimidation",
+      "en": "Intimidate"
+    }
+  },
+  {
+    "name": "levitate",
+    "names": {
+      "fr": "Lévitation",
+      "en": "Levitate"
+    }
+  },
+  {
+    "name": "effect-spore",
+    "names": {
+      "fr": "Pose Spore",
+      "en": "Effect Spore"
+    }
+  },
+  {
+    "name": "synchronize",
+    "names": {
+      "fr": "Synchro",
+      "en": "Synchronize"
+    }
+  },
+  {
+    "name": "clear-body",
+    "names": {
+      "fr": "Corps Sain",
+      "en": "Clear Body"
+    }
+  },
+  {
+    "name": "natural-cure",
+    "names": {
+      "fr": "Médic Nature",
+      "en": "Natural Cure"
+    }
+  },
+  {
+    "name": "lightning-rod",
+    "names": {
+      "fr": "Paratonnerre",
+      "en": "Lightning Rod"
+    }
+  },
+  {
+    "name": "serene-grace",
+    "names": {
+      "fr": "Sérénité",
+      "en": "Serene Grace"
+    }
+  },
+  {
+    "name": "swift-swim",
+    "names": {
+      "fr": "Glissade",
+      "en": "Swift Swim"
+    }
+  },
+  {
+    "name": "chlorophyll",
+    "names": {
+      "fr": "Chlorophylle",
+      "en": "Chlorophyll"
+    }
+  },
+  {
+    "name": "illuminate",
+    "names": {
+      "fr": "Lumiattirance",
+      "en": "Illuminate"
+    }
+  },
+  {
+    "name": "trace",
+    "names": {
+      "fr": "Calque",
+      "en": "Trace"
+    }
+  },
+  {
+    "name": "poison-point",
+    "names": {
+      "fr": "Point Poison",
+      "en": "Poison Point"
+    }
+  },
+  {
+    "name": "inner-focus",
+    "names": {
+      "fr": "Attention",
+      "en": "Inner Focus"
+    }
+  },
+  {
+    "name": "water-veil",
+    "names": {
+      "fr": "Ignifu-Voile",
+      "en": "Water Veil"
+    }
+  },
+  {
+    "name": "magnet-pull",
+    "names": {
+      "fr": "Magnépiège",
+      "en": "Magnet Pull"
+    }
+  },
+  {
+    "name": "soundproof",
+    "names": {
+      "fr": "Anti-Bruit",
+      "en": "Soundproof"
+    }
+  },
+  {
+    "name": "rain-dish",
+    "names": {
+      "fr": "Cuvette",
+      "en": "Rain Dish"
+    }
+  },
+  {
+    "name": "pressure",
+    "names": {
+      "fr": "Pression",
+      "en": "Pressure"
+    }
+  },
+  {
+    "name": "thick-fat",
+    "names": {
+      "fr": "Isograisse",
+      "en": "Thick Fat"
+    }
+  },
+  {
+    "name": "early-bird",
+    "names": {
+      "fr": "Matinal",
+      "en": "Early Bird"
+    }
+  },
+  {
+    "name": "flame-body",
+    "names": {
+      "fr": "Corps Ardent",
+      "en": "Flame Body"
+    }
+  },
+  {
+    "name": "run-away",
+    "names": {
+      "fr": "Fuite",
+      "en": "Run Away"
+    }
+  },
+  {
+    "name": "keen-eye",
+    "names": {
+      "fr": "Regard Vif",
+      "en": "Keen Eye"
+    }
+  },
+  {
+    "name": "hyper-cutter",
+    "names": {
+      "fr": "Hyper Cutter",
+      "en": "Hyper Cutter"
+    }
+  },
+  {
+    "name": "pickup",
+    "names": {
+      "fr": "Ramassage",
+      "en": "Pickup"
+    }
+  },
+  {
+    "name": "hustle",
+    "names": {
+      "fr": "Agitation",
+      "en": "Hustle"
+    }
+  },
+  {
+    "name": "cute-charm",
+    "names": {
+      "fr": "Joli Sourire",
+      "en": "Cute Charm"
+    }
+  },
+  {
+    "name": "sticky-hold",
+    "names": {
+      "fr": "Glu",
+      "en": "Sticky Hold"
+    }
+  },
+  {
+    "name": "shed-skin",
+    "names": {
+      "fr": "Mue",
+      "en": "Shed Skin"
+    }
+  },
+  {
+    "name": "guts",
+    "names": {
+      "fr": "Cran",
+      "en": "Guts"
+    }
+  },
+  {
+    "name": "marvel-scale",
+    "names": {
+      "fr": "Écaille Spéciale",
+      "en": "Marvel Scale"
+    }
+  },
+  {
+    "name": "liquid-ooze",
+    "names": {
+      "fr": "Suintement",
+      "en": "Liquid Ooze"
+    }
+  },
+  {
+    "name": "overgrow",
+    "names": {
+      "fr": "Engrais",
+      "en": "Overgrow"
+    }
+  },
+  {
+    "name": "blaze",
+    "names": {
+      "fr": "Brasier",
+      "en": "Blaze"
+    }
+  },
+  {
+    "name": "torrent",
+    "names": {
+      "fr": "Torrent",
+      "en": "Torrent"
+    }
+  },
+  {
+    "name": "swarm",
+    "names": {
+      "fr": "Essaim",
+      "en": "Swarm"
+    }
+  },
+  {
+    "name": "rock-head",
+    "names": {
+      "fr": "Tête de Roc",
+      "en": "Rock Head"
+    }
+  },
+  {
+    "name": "drought",
+    "names": {
+      "fr": "Sécheresse",
+      "en": "Drought"
+    }
+  },
+  {
+    "name": "arena-trap",
+    "names": {
+      "fr": "Piège Sable",
+      "en": "Arena Trap"
+    }
+  },
+  {
+    "name": "vital-spirit",
+    "names": {
+      "fr": "Esprit Vital",
+      "en": "Vital Spirit"
+    }
+  },
+  {
+    "name": "shell-armor",
+    "names": {
+      "fr": "Coque Armure",
+      "en": "Shell Armor"
+    }
+  },
+  {
+    "name": "tangled-feet",
+    "names": {
+      "fr": "Pieds Confus",
+      "en": "Tangled Feet"
+    }
+  },
+  {
+    "name": "rivalry",
+    "names": {
+      "fr": "Rivalité",
+      "en": "Rivalry"
+    }
+  },
+  {
+    "name": "steadfast",
+    "names": {
+      "fr": "Impassible",
+      "en": "Steadfast"
+    }
+  },
+  {
+    "name": "snow-cloak",
+    "names": {
+      "fr": "Rideau Neige",
+      "en": "Snow Cloak"
+    }
+  },
+  {
+    "name": "gluttony",
+    "names": {
+      "fr": "Gloutonnerie",
+      "en": "Gluttony"
+    }
+  },
+  {
+    "name": "anger-point",
+    "names": {
+      "fr": "Colérique",
+      "en": "Anger Point"
+    }
+  },
+  {
+    "name": "unburden",
+    "names": {
+      "fr": "Délestage",
+      "en": "Unburden"
+    }
+  },
+  {
+    "name": "dry-skin",
+    "names": {
+      "fr": "Peau Sèche",
+      "en": "Dry Skin"
+    }
+  },
+  {
+    "name": "download",
+    "names": {
+      "fr": "Télécharge",
+      "en": "Download"
+    }
+  },
+  {
+    "name": "iron-fist",
+    "names": {
+      "fr": "Poing de Fer",
+      "en": "Iron Fist"
+    }
+  },
+  {
+    "name": "adaptability",
+    "names": {
+      "fr": "Adaptabilité",
+      "en": "Adaptability"
+    }
+  },
+  {
+    "name": "skill-link",
+    "names": {
+      "fr": "Multi-Coups",
+      "en": "Skill Link"
+    }
+  },
+  {
+    "name": "hydration",
+    "names": {
+      "fr": "Hydratation",
+      "en": "Hydration"
+    }
+  },
+  {
+    "name": "solar-power",
+    "names": {
+      "fr": "Force Soleil",
+      "en": "Solar Power"
+    }
+  },
+  {
+    "name": "quick-feet",
+    "names": {
+      "fr": "Pied Véloce",
+      "en": "Quick Feet"
+    }
+  },
+  {
+    "name": "sniper",
+    "names": {
+      "fr": "Sniper",
+      "en": "Sniper"
+    }
+  },
+  {
+    "name": "magic-guard",
+    "names": {
+      "fr": "Garde Magik",
+      "en": "Magic Guard"
+    }
+  },
+  {
+    "name": "no-guard",
+    "names": {
+      "fr": "Annule Garde",
+      "en": "No Guard"
+    }
+  },
+  {
+    "name": "technician",
+    "names": {
+      "fr": "Technicien",
+      "en": "Technician"
+    }
+  },
+  {
+    "name": "leaf-guard",
+    "names": {
+      "fr": "Feuille Garde",
+      "en": "Leaf Guard"
+    }
+  },
+  {
+    "name": "mold-breaker",
+    "names": {
+      "fr": "Brise Moule",
+      "en": "Mold Breaker"
+    }
+  },
+  {
+    "name": "aftermath",
+    "names": {
+      "fr": "Boom Final",
+      "en": "Aftermath"
+    }
+  },
+  {
+    "name": "anticipation",
+    "names": {
+      "fr": "Anticipation",
+      "en": "Anticipation"
+    }
+  },
+  {
+    "name": "forewarn",
+    "names": {
+      "fr": "Prédiction",
+      "en": "Forewarn"
+    }
+  },
+  {
+    "name": "unaware",
+    "names": {
+      "fr": "Inconscient",
+      "en": "Unaware"
+    }
+  },
+  {
+    "name": "tinted-lens",
+    "names": {
+      "fr": "Lentiteintée",
+      "en": "Tinted Lens"
+    }
+  },
+  {
+    "name": "filter",
+    "names": {
+      "fr": "Filtre",
+      "en": "Filter"
+    }
+  },
+  {
+    "name": "scrappy",
+    "names": {
+      "fr": "Querelleur",
+      "en": "Scrappy"
+    }
+  },
+  {
+    "name": "ice-body",
+    "names": {
+      "fr": "Corps Gel",
+      "en": "Ice Body"
+    }
+  },
+  {
+    "name": "frisk",
+    "names": {
+      "fr": "Fouille",
+      "en": "Frisk"
+    }
+  },
+  {
+    "name": "reckless",
+    "names": {
+      "fr": "Téméraire",
+      "en": "Reckless"
+    }
+  },
+  {
+    "name": "sheer-force",
+    "names": {
+      "fr": "Sans Limite",
+      "en": "Sheer Force"
+    }
+  },
+  {
+    "name": "unnerve",
+    "names": {
+      "fr": "Tension",
+      "en": "Unnerve"
+    }
+  },
+  {
+    "name": "defiant",
+    "names": {
+      "fr": "Acharné",
+      "en": "Defiant"
+    }
+  },
+  {
+    "name": "cursed-body",
+    "names": {
+      "fr": "Corps Maudit",
+      "en": "Cursed Body"
+    }
+  },
+  {
+    "name": "healer",
+    "names": {
+      "fr": "Cœur Soin",
+      "en": "Healer"
+    }
+  },
+  {
+    "name": "friend-guard",
+    "names": {
+      "fr": "Garde-Ami",
+      "en": "Friend Guard"
+    }
+  },
+  {
+    "name": "weak-armor",
+    "names": {
+      "fr": "Armurouillée",
+      "en": "Weak Armor"
+    }
+  },
+  {
+    "name": "multiscale",
+    "names": {
+      "fr": "Multiécaille",
+      "en": "Multiscale"
+    }
+  },
+  {
+    "name": "harvest",
+    "names": {
+      "fr": "Récolte",
+      "en": "Harvest"
+    }
+  },
+  {
+    "name": "overcoat",
+    "names": {
+      "fr": "Envelocape",
+      "en": "Overcoat"
+    }
+  },
+  {
+    "name": "poison-touch",
+    "names": {
+      "fr": "Toxitouche",
+      "en": "Poison Touch"
+    }
+  },
+  {
+    "name": "regenerator",
+    "names": {
+      "fr": "Régé-Force",
+      "en": "Regenerator"
+    }
+  },
+  {
+    "name": "big-pecks",
+    "names": {
+      "fr": "Cœur de Coq",
+      "en": "Big Pecks"
+    }
+  },
+  {
+    "name": "sand-rush",
+    "names": {
+      "fr": "Baigne Sable",
+      "en": "Sand Rush"
+    }
+  },
+  {
+    "name": "wonder-skin",
+    "names": {
+      "fr": "Peau Miracle",
+      "en": "Wonder Skin"
+    }
+  },
+  {
+    "name": "analytic",
+    "names": {
+      "fr": "Analyste",
+      "en": "Analytic"
+    }
+  },
+  {
+    "name": "imposter",
+    "names": {
+      "fr": "Imposteur",
+      "en": "Imposter"
+    }
+  },
+  {
+    "name": "infiltrator",
+    "names": {
+      "fr": "Infiltration",
+      "en": "Infiltrator"
+    }
+  },
+  {
+    "name": "moxie",
+    "names": {
+      "fr": "Impudence",
+      "en": "Moxie"
+    }
+  },
+  {
+    "name": "justified",
+    "names": {
+      "fr": "Cœur Noble",
+      "en": "Justified"
+    }
+  },
+  {
+    "name": "rattled",
+    "names": {
+      "fr": "Phobique",
+      "en": "Rattled"
+    }
+  },
+  {
+    "name": "sand-force",
+    "names": {
+      "fr": "Force Sable",
+      "en": "Sand Force"
+    }
+  },
+  {
+    "name": "competitive",
+    "names": {
+      "fr": "Battant",
+      "en": "Competitive"
+    }
+  },
+  {
+    "name": "neutralizing-gas",
+    "names": {
+      "fr": "Gaz Inhibiteur",
+      "en": "Neutralizing Gas"
+    }
+  }
+]
