@@ -52,6 +52,7 @@ main ◄── day-1 ◄── feat/project-skeleton
 | `docker`  | `compose.yaml`, `docker/`                                                                  |
 | `db`      | schéma et migrations                                                                       |
 | `import`  | import PokéAPI                                                                             |
+| `media`   | chaîne de traitement des images et des cris (`media/`)                                     |
 | `actions` | `.github/`                                                                                 |
 | `repo`    | racine du dépôt et documentation générale (`.gitignore`, `LICENSE`, `README.md`, `docs/`…) |
 
