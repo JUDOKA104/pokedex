@@ -1,0 +1,16 @@
+name: Quality gate
+description: Writes one quality report from the results of every job, and fails unless every job succeeded.
+
+inputs:
+  needs:
+    description: The needs context of the calling job, as JSON (toJSON(needs)). Each job publishes its results in its "report" output.
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - name: Write the quality report
+      shell: bash
+      env:
+        NEEDS: ${{ inputs.needs }}
+      run: node "$GITHUB_ACTION_PATH/quality-gate.mjs"

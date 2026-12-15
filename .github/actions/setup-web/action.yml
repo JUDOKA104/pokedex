@@ -1,0 +1,24 @@
+name: Set up the web app
+description: Installs Node from .nvmrc, then restores or installs node_modules.
+
+runs:
+  using: composite
+  steps:
+    - name: Set up Node
+      uses: actions/setup-node@v5
+      with:
+        node-version-file: apps/web/.nvmrc
+
+    # The whole node_modules/ folder is cached: on a hit, npm does not run at all.
+    - name: Restore the dependencies
+      id: modules
+      uses: actions/cache@v5
+      with:
+        path: apps/web/node_modules
+        key: web-node-modules-${{ runner.os }}-${{ hashFiles('apps/web/.nvmrc', 'apps/web/package-lock.json') }}
+
+    - name: Install the dependencies
+      if: steps.modules.outputs.cache-hit != 'true'
+      shell: bash
+      working-directory: apps/web
+      run: npm ci --no-audit --no-fund

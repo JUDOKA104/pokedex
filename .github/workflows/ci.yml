@@ -1,0 +1,71 @@
+name: CI
+
+# Every check runs on every pull request and after every merge into main, to catch regressions anywhere.
+# The api and web jobs publish their results; the CI job writes a single quality report from them.
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  api:
+    name: API (Symfony)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      report: ${{ steps.qa.outputs.report }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          sparse-checkout: |
+            .github
+            apps/api
+
+      - uses: ./.github/actions/setup-api
+
+      - name: Quality checks
+        id: qa
+        working-directory: apps/api
+        run: php bin/qa
+
+  web:
+    name: Web (React)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      report: ${{ steps.qa.outputs.report }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          sparse-checkout: |
+            .github
+            apps/web
+
+      - uses: ./.github/actions/setup-web
+
+      - name: Quality checks
+        id: qa
+        working-directory: apps/web
+        run: npm run qa
+
+  ci:
+    name: CI
+    if: always()
+    needs: [api, web]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          sparse-checkout: .github
+
+      - uses: ./.github/actions/quality-gate
+        with:
+          needs: ${{ toJSON(needs) }}
