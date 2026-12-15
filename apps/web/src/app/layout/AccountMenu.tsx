@@ -1,4 +1,4 @@
-import { SignInIcon, SignOutIcon, UsersThreeIcon } from '@phosphor-icons/react'
+import { SignInIcon, SignOutIcon, UserCircleIcon, UsersThreeIcon } from '@phosphor-icons/react'
 import { useEffect, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router'
 import { signOut, useAccount } from '@/features/account/session'
@@ -8,7 +8,7 @@ import { showToast } from '@/shared/toast/toasts'
 
 /** Signed out: a link to sign in, back to this page afterwards. Signed in: the account and its actions. */
 export function AccountMenu() {
-  const { t } = useI18n()
+  const { t, path } = useI18n()
   const account = useAccount()
   const location = useLocation()
   const navigate = useNavigate()
@@ -36,10 +36,10 @@ export function AccountMenu() {
 
   if (!account) {
     const here = location.pathname + location.search
-    const onAuthPage = ['/login', '/register'].includes(location.pathname)
+    const onAuthPage = [path('/login'), path('/register')].includes(location.pathname)
     return (
       <Link
-        to={onAuthPage ? '/login' : `/login?next=${encodeURIComponent(here)}`}
+        to={onAuthPage ? path('/login') : `${path('/login')}?next=${encodeURIComponent(here)}`}
         className="btn small sign-in"
       >
         <SignInIcon size={18} weight="bold" aria-hidden />
@@ -53,7 +53,7 @@ export function AccountMenu() {
     signOut()
       .then(() => {
         showToast({ message: t.auth.signedOut })
-        navigate('/')
+        navigate(path('/'))
       })
       .catch((error: unknown) => showToast({ message: errorMessage(error, t), tone: 'warning' }))
   }
@@ -74,7 +74,11 @@ export function AccountMenu() {
       {open && (
         <div className="account-menu" id="account-menu">
           <p>{t.auth.signedInAs(account.email)}</p>
-          <Link to="/team" onClick={() => setOpen(false)}>
+          <Link to={path('/account')} onClick={() => setOpen(false)}>
+            <UserCircleIcon size={18} weight="duotone" aria-hidden />
+            {t.nav.account}
+          </Link>
+          <Link to={path('/team')} onClick={() => setOpen(false)}>
             <UsersThreeIcon size={18} weight="duotone" aria-hidden />
             {t.nav.myTeams}
           </Link>

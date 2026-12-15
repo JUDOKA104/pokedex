@@ -15,7 +15,7 @@ import './list.css'
 
 export function PokedexPage() {
   const pokedex = usePokedex()
-  const { t, locale } = useI18n()
+  const { t, locale, path } = useI18n()
   const navigate = useNavigate()
   const display = useStore(displayStore)
   const [params, setParams] = useSearchParams()
@@ -72,7 +72,7 @@ export function PokedexPage() {
           <SearchField
             value={typed}
             onChange={type}
-            onSubmit={() => results.length === 1 && navigate(`/pokemon/${results[0]!.slug}`)}
+            onSubmit={() => results.length === 1 && navigate(path(`/pokemon/${results[0]!.slug}`))}
           />
         </div>
         <Showcase shiny={display.shiny} />

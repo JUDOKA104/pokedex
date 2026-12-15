@@ -1,4 +1,5 @@
 import type { Messages } from './fr'
+import { noticeEn, privacyEn } from './legal-en'
 
 const plural = (count: number, one: string, many: string) => (count === 1 ? one : many)
 
@@ -28,6 +29,15 @@ export const en: Messages = {
     legal:
       'Data and images: PokéAPI and Pokémon Showdown. Pokémon and related names are trademarks of Nintendo, Game Freak and The Pokémon Company. Independent project, not affiliated with these companies.',
     project: 'IPSSI training project, open source under the MIT licence.',
+    links: 'Legal information',
+  },
+  legal: {
+    notice: noticeEn,
+    privacy: privacyEn,
+    contents: 'On this page',
+    noticeLink: 'Legal notice',
+    privacyLink: 'Privacy',
+    newTab: '(new tab)',
   },
   boot: 'Loading the Pokédex…',
   errors: {
@@ -41,6 +51,7 @@ export const en: Messages = {
       invalid_credentials: 'Wrong email or password.',
       too_many_attempts: 'Too many attempts: try again in a few minutes.',
       too_many_requests: 'Too many requests in a row: wait a moment.',
+      wrong_password: 'Wrong password.',
       email_taken: 'An account already uses this email.',
       unauthenticated: 'Your session has expired: sign in again.',
       invalid_input: 'This input is not accepted.',
@@ -49,6 +60,7 @@ export const en: Messages = {
     fallback: 'Something went wrong. Try again.',
     fields: {
       is_blank: 'This field is required.',
+      is_equal: 'Choose a password different from the current one.',
       invalid_format: 'This email address is not valid.',
       strict_check_failed: 'This email address is not valid.',
       too_short: 'At least 12 characters.',
@@ -300,7 +312,15 @@ export const en: Messages = {
     nameLabel: 'Team name',
     rename: 'Rename',
     delete: 'Delete',
-    deleteConfirm: (name) => `Delete the team “${name}”? This cannot be undone.`,
+    showdownTitle: 'Pokémon Showdown',
+    showdownText:
+      'Copy the team, then paste it in the Showdown teambuilder, with “Import from text”.',
+    showdownEmpty: 'Add Pokémon to export the team.',
+    showdownCopy: 'Copy for Showdown',
+    showdownCopied: 'Team copied: paste it in Showdown.',
+    showdownLabel: 'The team in the Showdown format',
+    deleteTitle: (name) => `Delete the team “${name}”?`,
+    deleteText: 'The team and its share link disappear. This cannot be undone.',
     deleted: (name) => `Team “${name}” deleted`,
     clear: 'Clear the team',
     slotEmpty: 'Add a Pokémon',
@@ -354,6 +374,36 @@ export const en: Messages = {
     created: 'Account created: welcome!',
     signedOut: 'You are signed out.',
     signedInAs: (email) => `Signed in: ${email}`,
+  },
+  account: {
+    kicker: 'My account',
+    title: 'Your account',
+    memberSince: (date) => `Member since ${date}`,
+    teams: (count) => (count === 1 ? 'saved team' : 'saved teams'),
+    emailTitle: 'Email address',
+    emailText: 'It signs you in. No message is ever sent to it.',
+    newEmail: 'New email address',
+    currentPassword: 'Current password',
+    saveEmail: 'Change email',
+    emailChanged: 'Email address changed.',
+    passwordTitle: 'Password',
+    passwordText: 'Your other devices will be signed out.',
+    newPassword: 'New password',
+    savePassword: 'Change password',
+    passwordChanged: 'Password changed. Your other devices are signed out.',
+    dataTitle: 'Your data',
+    dataText: 'Your account and your teams, in a JSON file you can keep or reuse.',
+    export: 'Download my data',
+    privacyLink: 'What the site keeps, and why',
+    dangerTitle: 'Delete the account',
+    dangerText: 'The account and its teams are erased at once, and their share links stop working.',
+    delete: 'Delete my account',
+    deleteTitle: 'Delete your account?',
+    deleteText:
+      'This cannot be undone: neither the account nor its teams can be recovered. Download your data first if you want to keep it.',
+    deletePassword: 'Enter your password to confirm.',
+    deleteConfirm: 'Delete for good',
+    deleted: 'Your account has been deleted.',
   },
   palette: {
     title: 'Quick search',

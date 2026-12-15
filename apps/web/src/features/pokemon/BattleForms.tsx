@@ -18,7 +18,7 @@ interface Props {
  * with what it needs. They are not evolutions: a Pokémon takes them in battle, and goes back after.
  */
 export function BattleForms({ details, entry, shiny }: Props) {
-  const { t, locale } = useI18n()
+  const { t, locale, path } = useI18n()
   const pokedex = usePokedex()
   const groups = details.evolution.species.flatMap((species) => {
     const base = pokedex.byId.get(species.pokemon)
@@ -37,7 +37,7 @@ export function BattleForms({ details, entry, shiny }: Props) {
       <h3>{t.detail.battleFormsNote}</h3>
       {groups.map(({ base, forms }) => (
         <div className="battle-group" key={base.id}>
-          <Link to={`/pokemon/${base.slug}`} className="battle-base">
+          <Link to={path(`/pokemon/${base.slug}`)} className="battle-base">
             <BattleSprite entry={base} shiny={shiny} size={40} />
             {base.names[locale]}
           </Link>
@@ -87,11 +87,11 @@ function BattleCard({
   current: boolean
   shiny: boolean
 }) {
-  const { t, locale } = useI18n()
+  const { t, locale, path } = useI18n()
 
   return (
     <Link
-      to={`/pokemon/${entry.slug}`}
+      to={path(`/pokemon/${entry.slug}`)}
       className="evolution-card"
       aria-current={current ? 'page' : undefined}
     >

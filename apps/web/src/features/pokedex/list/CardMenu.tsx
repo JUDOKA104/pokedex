@@ -28,11 +28,11 @@ interface Props {
 
 /** The actions of a card, at the pointer: a menu that the keyboard drives too (arrows, Enter, Esc). */
 export function CardMenu({ entry, x, y, shiny, inTeam, onToggleTeam, onClose }: Props) {
-  const { t, locale } = useI18n()
+  const { t, locale, path } = useI18n()
   const navigate = useNavigate()
   const menu = useRef<HTMLDivElement>(null)
   const [position, setPosition] = useState({ left: x, top: y })
-  const path = `/pokemon/${entry.slug}`
+  const page = path(`/pokemon/${entry.slug}`)
   const picture = stillSprite(entry, shiny)
 
   // Inside the window, whatever the place of the click.
@@ -72,11 +72,11 @@ export function CardMenu({ entry, x, y, shiny, inTeam, onToggleTeam, onClose }: 
       icon: inTeam ? CheckIcon : PlusIcon,
       action: () => onToggleTeam(entry),
     },
-    { label: t.card.open, icon: MagnifyingGlassIcon, action: () => navigate(path) },
+    { label: t.card.open, icon: MagnifyingGlassIcon, action: () => navigate(page) },
     {
       label: t.card.openInNewTab,
       icon: ArrowSquareOutIcon,
-      action: () => window.open(path, '_blank', 'noopener'),
+      action: () => window.open(page, '_blank', 'noopener'),
     },
     {
       label: t.detail.cry,
@@ -92,7 +92,7 @@ export function CardMenu({ entry, x, y, shiny, inTeam, onToggleTeam, onClose }: 
       icon: LinkIcon,
       action: () => {
         navigator.clipboard
-          .writeText(new URL(path, window.location.origin).href)
+          .writeText(new URL(page, window.location.origin).href)
           .then(() => showToast({ message: t.card.linkCopied, image: picture }))
           .catch(() => undefined)
       },

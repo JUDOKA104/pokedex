@@ -66,6 +66,12 @@
   text-underline-offset: 3px;
 }
 
+.auth-privacy a {
+  color: var(--ink2);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
 .auth-privacy {
   margin: 0;
   padding-top: 14px;

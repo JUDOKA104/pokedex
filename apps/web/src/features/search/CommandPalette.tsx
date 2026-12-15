@@ -38,7 +38,7 @@ export function CommandPalette() {
 }
 
 function PaletteContent() {
-  const { t, locale } = useI18n()
+  const { t, locale, path } = useI18n()
   const pokedex = usePokedex()
   const navigate = useNavigate()
   const { shiny } = useStore(displayStore)
@@ -61,7 +61,7 @@ function PaletteContent() {
     const entry = results[index]
     if (entry) {
       setPaletteOpen(false)
-      navigate(`/pokemon/${entry.slug}`)
+      navigate(path(`/pokemon/${entry.slug}`))
     }
   }
 
@@ -118,7 +118,7 @@ function PaletteContent() {
               aria-selected={index === selected}
             >
               <Link
-                to={`/pokemon/${entry.slug}`}
+                to={path(`/pokemon/${entry.slug}`)}
                 tabIndex={-1}
                 onClick={() => setPaletteOpen(false)}
                 onPointerMove={() => setSelected(index)}

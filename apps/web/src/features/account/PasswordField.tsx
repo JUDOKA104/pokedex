@@ -10,16 +10,17 @@ interface Props {
   autoComplete: 'current-password' | 'new-password'
   error: string | null
   hint?: string
+  label?: string
 }
 
-export function PasswordField({ id, value, onChange, autoComplete, error, hint }: Props) {
+export function PasswordField({ id, value, onChange, autoComplete, error, hint, label }: Props) {
   const { t } = useI18n()
   const [visible, setVisible] = useState(false)
   const described = [hint && `${id}-hint`, error && `${id}-error`].filter(Boolean).join(' ')
 
   return (
     <div className="field">
-      <label htmlFor={id}>{t.auth.password}</label>
+      <label htmlFor={id}>{label ?? t.auth.password}</label>
       <div className="password">
         <input
           id={id}

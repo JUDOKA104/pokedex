@@ -8,23 +8,23 @@ import { LanguageSwitch } from './LanguageSwitch'
 import { Logo } from './Logo'
 
 export function Header() {
-  const { t } = useI18n()
+  const { t, path } = useI18n()
   const members = activeTeam(useTeamState()).members.length
   const mac = /Mac|iPhone|iPad/.test(navigator.userAgent)
 
   return (
     <header className="top">
       <div className="container top-bar">
-        <Link to="/" className="brand">
+        <Link to={path('/')} className="brand">
           <Logo />
           <span>Pokédex</span>
         </Link>
         <nav className="nav" aria-label={t.nav.main}>
-          <NavLink to="/" end>
+          <NavLink to={path('/')} end>
             <BookOpenTextIcon size={20} weight="duotone" aria-hidden />
             <span>{t.nav.pokedex}</span>
           </NavLink>
-          <NavLink to="/team">
+          <NavLink to={path('/team')}>
             <UsersThreeIcon size={20} weight="duotone" aria-hidden />
             <span>{t.nav.team}</span>
             {members > 0 && <span className="count">{members}</span>}
