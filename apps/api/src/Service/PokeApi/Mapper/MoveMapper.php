@@ -26,8 +26,8 @@ final readonly class MoveMapper
         return new MoveRecord(
             id: $move->int('id'),
             slug: $slug,
-            name: $this->localizer->translate($move->list('names')) ?? $slug,
-            description: $this->localizer->latestText($move->list('flavor_text_entries')),
+            names: $this->localizer->names($move->list('names'), $slug),
+            descriptions: $this->localizer->latestTexts($move->list('flavor_text_entries')),
             typeId: $move->idFromUrl('type.url'),
             damageClass: DamageClass::tryFrom($move->string('damage_class.name'))
                 ?? throw new UnexpectedPayload(\sprintf('PokéAPI %s: unknown damage class.', $move->source)),

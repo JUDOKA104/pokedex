@@ -15,7 +15,8 @@ final readonly class TypeRecord
     public function __construct(
         public int $id,
         public string $slug,
-        public string $name,
+        /** @var array<string, string> by locale */
+        public array $names,
         public ?string $iconUrl,
         public array $damageTo,
     ) {

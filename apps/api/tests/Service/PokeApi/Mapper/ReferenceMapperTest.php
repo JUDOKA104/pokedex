@@ -21,7 +21,7 @@ final class ReferenceMapperTest extends TestCase
     {
         $grass = new ReferenceMapper(new Localizer())->type(PokeApiFixtures::payload('type/12'));
 
-        self::assertSame(['grass', 'Plante'], [$grass->slug, $grass->name]);
+        self::assertSame(['grass', ['fr' => 'Plante', 'en' => 'Grass']], [$grass->slug, $grass->names]);
         self::assertStringEndsWith('/scarlet-violet/small/12.png', (string) $grass->iconUrl);
         // Against Eau (11): double, against Feu (10): half. Normal (1) is not listed: 100 %.
         self::assertSame([200, 50], [$grass->damageTo[11], $grass->damageTo[10]]);
@@ -33,16 +33,16 @@ final class ReferenceMapperTest extends TestCase
         $mapper = new ReferenceMapper(new Localizer());
         $chlorophyll = $mapper->ability(PokeApiFixtures::payload('ability/34'));
 
-        self::assertSame('Chlorophylle', $chlorophyll->name);
-        self::assertStringStartsWith('Augmente la Vitesse', (string) $chlorophyll->description);
-        self::assertSame('Végétal', $mapper->eggGroup(PokeApiFixtures::payload('egg-group/7'))->name);
+        self::assertSame(['fr' => 'Chlorophylle', 'en' => 'Chlorophyll'], $chlorophyll->names);
+        self::assertStringStartsWith('Augmente la Vitesse', (string) $chlorophyll->descriptions['fr']);
+        self::assertSame(['fr' => 'Végétal', 'en' => 'Grass'], $mapper->eggGroup(PokeApiFixtures::payload('egg-group/7'))->names);
     }
 
     public function testReadsAMove(): void
     {
         $vineWhip = new MoveMapper(new Localizer())->map(PokeApiFixtures::payload('move/22'));
 
-        self::assertSame(['Fouet Lianes', 12, DamageClass::Physical], [$vineWhip->name, $vineWhip->typeId, $vineWhip->damageClass]);
+        self::assertSame([['fr' => 'Fouet Lianes', 'en' => 'Vine Whip'], 12, DamageClass::Physical], [$vineWhip->names, $vineWhip->typeId, $vineWhip->damageClass]);
         self::assertSame([45, 100, 25, 0, 1], [$vineWhip->power, $vineWhip->accuracy, $vineWhip->pp, $vineWhip->priority, $vineWhip->generation]);
     }
 
@@ -52,8 +52,8 @@ final class ReferenceMapperTest extends TestCase
         $mega = $mapper->map(PokeApiFixtures::payload('pokemon-form/10133'));
         $gigantamax = $mapper->map(PokeApiFixtures::payload('pokemon-form/10364'));
 
-        self::assertSame(['Méga-Florizarre', true, true], [$mega->name, $mega->isMega, $mega->isBattleOnly]);
-        self::assertSame(['Florizarre Gigamax', 'Forme Gigamax'], [$gigantamax->name, $gigantamax->formName]);
-        self::assertNull($mapper->map(PokeApiFixtures::payload('pokemon-form/3'))->name);
+        self::assertSame([['fr' => 'Méga-Florizarre', 'en' => 'Mega Venusaur'], true, true], [$mega->names, $mega->isMega, $mega->isBattleOnly]);
+        self::assertSame(['Florizarre Gigamax', 'Forme Gigamax'], [$gigantamax->names['fr'], $gigantamax->formNames['fr']]);
+        self::assertSame(['fr' => null, 'en' => null], $mapper->map(PokeApiFixtures::payload('pokemon-form/3'))->names);
     }
 }

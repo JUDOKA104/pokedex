@@ -16,9 +16,12 @@ final readonly class SpeciesRecord
     public function __construct(
         public int $id,
         public string $slug,
-        public string $name,
-        public ?string $genus,
-        public ?string $description,
+        /** @var array<string, string> by locale */
+        public array $names,
+        /** @var array<string, string|null> by locale, such as "Pokémon Graine" */
+        public array $genera,
+        /** @var array<string, string|null> by locale */
+        public array $descriptions,
         public int $generation,
         public string $color,
         public string $growthRate,

@@ -24,9 +24,6 @@ class Type
     #[ORM\Column(length: 20, unique: true)]
     public private(set) string $slug;
 
-    #[ORM\Column(length: 30)]
-    public private(set) string $name;
-
     /** Round symbol of the type, from Pokémon Scarlet and Violet. */
     #[ORM\Column(nullable: true)]
     public private(set) ?string $iconUrl;

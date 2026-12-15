@@ -37,7 +37,7 @@ final readonly class ReferenceMapper
         return new TypeRecord(
             id: $type->int('id'),
             slug: $slug,
-            name: $this->localizer->translate($type->list('names')) ?? $slug,
+            names: $this->localizer->names($type->list('names'), $slug),
             iconUrl: $type->nullableString('sprites.generation-ix.scarlet-violet.symbol_icon'),
             damageTo: $damageTo,
         );
@@ -50,8 +50,8 @@ final readonly class ReferenceMapper
         return new AbilityRecord(
             id: $ability->int('id'),
             slug: $slug,
-            name: $this->localizer->translate($ability->list('names')) ?? $slug,
-            description: $this->localizer->latestText($ability->list('flavor_text_entries')),
+            names: $this->localizer->names($ability->list('names'), $slug),
+            descriptions: $this->localizer->latestTexts($ability->list('flavor_text_entries')),
         );
     }
 
@@ -62,7 +62,7 @@ final readonly class ReferenceMapper
         return new ItemRecord(
             id: $item->int('id'),
             slug: $slug,
-            name: $this->localizer->translate($item->list('names')) ?? $slug,
+            names: $this->localizer->names($item->list('names'), $slug),
             spriteUrl: $item->nullableString('sprites.default'),
         );
     }
@@ -74,7 +74,7 @@ final readonly class ReferenceMapper
         return new NamedRecord(
             id: $eggGroup->int('id'),
             slug: $slug,
-            name: $this->localizer->translate($eggGroup->list('names')) ?? $slug,
+            names: $this->localizer->names($eggGroup->list('names'), $slug),
         );
     }
 }

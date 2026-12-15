@@ -22,7 +22,4 @@ class EggGroup
     /** English name in PokéAPI, such as "monster". */
     #[ORM\Column(length: 20, unique: true)]
     public private(set) string $slug;
-
-    #[ORM\Column(length: 30)]
-    public private(set) string $name;
 }
