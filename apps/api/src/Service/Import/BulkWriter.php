@@ -33,7 +33,7 @@ final readonly class BulkWriter
      */
     public function upsert(string $table, array $key, array $rows): int
     {
-        return [] === $rows ? 0 : $this->merge($table, $key, array_keys($rows[0]), $this->stage($table, $rows));
+        return [] === $rows ? 0 : $this->mergeStaged($table, $key, array_keys($rows[0]), $this->stage($table, $rows));
     }
 
     /**
@@ -54,42 +54,52 @@ final readonly class BulkWriter
 
         $staging = $this->stage($table, $rows);
         $deleted = (int) $this->connection->executeStatement(
-            \sprintf(
-                'DELETE FROM %1$s t WHERE t.%2$s IN (?) AND NOT EXISTS (SELECT FROM %3$s s WHERE %4$s)',
-                $table,
-                $scope,
-                $staging,
-                implode(' AND ', array_map(static fn (string $column): string => \sprintf('s.%1$s = t.%1$s', $column), $key)),
-            ),
+            \sprintf('%s AND t.%s IN (?)', self::deleteMissing($table, $key, $staging), $scope),
             [$scopeIds],
             [ArrayParameterType::INTEGER],
         );
 
-        return $deleted + ([] === $rows ? 0 : $this->merge($table, $key, array_keys($rows[0]), $staging));
+        return $deleted + ([] === $rows ? 0 : $this->mergeStaged($table, $key, array_keys($rows[0]), $staging));
     }
 
     /**
-     * Loads the rows into an empty temporary table shaped like $table.
+     * Makes the rows of the table exactly these ones.
      *
-     * @param list<array<string, bool|int|string|null>> $rows
+     * @param list<string>                              $key  the columns of the primary key
+     * @param list<array<string, bool|int|string|null>> $rows rows with the same columns
+     *
+     * @return int the number of rows written or deleted
+     */
+    public function sync(string $table, array $key, array $rows): int
+    {
+        $staging = $this->stage($table, $rows);
+        $deleted = $this->deleteUnstaged($table, $key, $staging);
+
+        return $deleted + ([] === $rows ? 0 : $this->mergeStaged($table, $key, array_keys($rows[0]), $staging));
+    }
+
+    /**
+     * Loads rows already in the COPY text format (tab-separated values, \N for null) into an empty
+     * temporary table shaped like $table: such as the rows of an archive of the Pokédex.
+     *
+     * @param list<string> $columns the columns of the lines, in their order
+     * @param list<string> $lines
      *
      * @return string the name of the temporary table
      */
-    private function stage(string $table, array $rows): string
+    public function stageLines(string $table, array $columns, array $lines): string
     {
         $staging = 'staging_'.$table;
         // ON COMMIT DROP cleans up after the import; DROP first, for a transaction that has not ended yet, as in tests.
         $this->connection->executeStatement(\sprintf('DROP TABLE IF EXISTS pg_temp.%s', $staging));
         $this->connection->executeStatement(\sprintf('CREATE TEMPORARY TABLE %s (LIKE %s) ON COMMIT DROP', $staging, $table));
 
-        if ([] !== $rows) {
+        if ([] !== $lines) {
             $connection = $this->connection->getNativeConnection();
             if (!$connection instanceof Pgsql) {
                 throw new LogicException('The import needs the pdo_pgsql driver.');
             }
-            // COPY text format: one line per row, tab-separated values, \N for null.
-            $lines = array_map(static fn (array $row): string => implode("\t", array_map(self::copyValue(...), $row)), $rows);
-            $connection->copyFromArray($staging, $lines, fields: implode(', ', array_keys($rows[0])));
+            $connection->copyFromArray($staging, $lines, fields: implode(', ', $columns));
             // Statistics, for the planner to join it as the large table it may be.
             $this->connection->executeStatement(\sprintf('ANALYZE %s', $staging));
         }
@@ -106,7 +116,7 @@ final readonly class BulkWriter
      *
      * @return int the number of rows inserted or updated
      */
-    private function merge(string $table, array $key, array $columns, string $staging): int
+    public function mergeStaged(string $table, array $key, array $columns, string $staging): int
     {
         $values = array_values(array_diff($columns, $key));
 
@@ -122,6 +132,48 @@ final readonly class BulkWriter
             implode(', ', $key),
             [] === $values ? 'DO NOTHING' : \sprintf('DO UPDATE SET (%s) = ROW(%s)', self::columns('', $values), self::columns('EXCLUDED.', $values)),
         ));
+    }
+
+    /**
+     * Deletes the rows of $table whose key is not staged.
+     *
+     * @param list<string> $key
+     *
+     * @return int the number of rows deleted
+     */
+    public function deleteUnstaged(string $table, array $key, string $staging): int
+    {
+        return (int) $this->connection->executeStatement(self::deleteMissing($table, $key, $staging));
+    }
+
+    /**
+     * Loads the rows into an empty temporary table shaped like $table.
+     *
+     * @param list<array<string, bool|int|string|null>> $rows
+     *
+     * @return string the name of the temporary table
+     */
+    private function stage(string $table, array $rows): string
+    {
+        // COPY text format: one line per row, tab-separated values, \N for null.
+        $lines = array_map(static fn (array $row): string => implode("\t", array_map(self::copyValue(...), $row)), $rows);
+
+        return $this->stageLines($table, [] === $rows ? [] : array_keys($rows[0]), $lines);
+    }
+
+    /**
+     * Deletes the rows of $table whose key is not staged; more conditions follow with AND.
+     *
+     * @param list<string> $key
+     */
+    private static function deleteMissing(string $table, array $key, string $staging): string
+    {
+        return \sprintf(
+            'DELETE FROM %s t WHERE NOT EXISTS (SELECT FROM %s s WHERE %s)',
+            $table,
+            $staging,
+            implode(' AND ', array_map(static fn (string $column): string => \sprintf('s.%1$s = t.%1$s', $column), $key)),
+        );
     }
 
     /**

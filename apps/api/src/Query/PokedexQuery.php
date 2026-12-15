@@ -35,7 +35,7 @@ final readonly class PokedexQuery
         )
         SELECT json_build_object(
             'types', (
-                SELECT coalesce(json_agg(json_build_object('slug', t.slug, 'names', n.names) ORDER BY t.id), '[]')
+                SELECT coalesce(json_agg(json_build_object('slug', t.slug, 'names', n.names, 'icon', media_path(t.icon_url, 'full')) ORDER BY t.id), '[]')
                 FROM type t JOIN type_names n ON n.type_id = t.id
             ),
             'efficacy', (SELECT coalesce(json_object_agg(slug, factors), '{}') FROM efficacy),
@@ -56,7 +56,7 @@ final readonly class PokedexQuery
                     'height', p.height,
                     'weight', p.weight,
                     'stats', ARRAY[p.stat_hp, p.stat_attack, p.stat_defense, p.stat_special_attack, p.stat_special_defense, p.stat_speed],
-                    'sprite', coalesce(p.sprite_artwork, p.sprite_home, p.sprite_pixel)
+                    'sprite', media_path(coalesce(p.sprite_artwork, p.sprite_home, p.sprite_pixel), 'thumb')
                 ) ORDER BY p.species_id, p.id), '[]')
                 FROM pokemon p
                 JOIN species s ON s.id = p.species_id

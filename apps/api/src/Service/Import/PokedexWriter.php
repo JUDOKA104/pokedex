@@ -32,6 +32,7 @@ final readonly class PokedexWriter
     public function __construct(
         private Connection $connection,
         private BulkWriter $writer,
+        private DatasetVersion $version,
     ) {
     }
 
@@ -46,9 +47,7 @@ final readonly class PokedexWriter
                 $progress->advance();
             }
             if ($changes > 0) {
-                $this->connection->executeStatement(
-                    "INSERT INTO dataset (name, updated_at) VALUES ('pokedex', now()) ON CONFLICT (name) DO UPDATE SET updated_at = EXCLUDED.updated_at",
-                );
+                $this->version->bump(DatasetVersion::POKEDEX);
             }
         });
         $progress->finish();

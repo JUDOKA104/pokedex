@@ -22,7 +22,7 @@ RUN composer install --no-scripts --no-interaction --no-progress \
     && composer clear-cache
 
 COPY apache.conf /etc/apache2/sites-available/000-default.conf
-RUN a2enmod brotli
+RUN a2enmod brotli headers
 COPY --chmod=755 entrypoint.sh /usr/local/bin/entrypoint
 
 ENTRYPOINT ["entrypoint"]

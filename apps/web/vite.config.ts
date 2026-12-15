@@ -15,9 +15,10 @@ export default defineConfig(({ mode }) => {
     server: {
       host: true,
       port: 5173,
-      // In dev, the browser only talks to Vite: /api is forwarded to the Symfony API.
+      // In dev, the browser only talks to Vite: /api and the media files are forwarded to Apache.
       proxy: {
         '/api': env.API_PROXY_TARGET ?? 'http://localhost:8080',
+        '/media': env.API_PROXY_TARGET ?? 'http://localhost:8080',
       },
       // Set in Docker (compose.yaml): file changes from the host only reach the container by polling.
       watch: env.WATCH_POLLING === 'true' ? { usePolling: true, interval: 300 } : {},
