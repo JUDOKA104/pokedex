@@ -58,6 +58,10 @@ dist-ssr/
 .eslintcache
 .prettiercache
 
+# --- Media pipeline (media/build.mjs) ----------------------------------------
+# Downloaded sources and made files, kept from one run to the next.
+/.cache/
+
 # --- Test coverage and reports -----------------------------------------------
 coverage/
 .nyc_output/
