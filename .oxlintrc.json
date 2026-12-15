@@ -1,0 +1,9 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "plugins": ["unicorn", "oxc", "import", "node"],
+  "env": {
+    "node": true,
+    "es2024": true
+  },
+  "ignorePatterns": ["apps/**", "docs/design/**"]
+}

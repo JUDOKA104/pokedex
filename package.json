@@ -1,0 +1,20 @@
+{
+  "name": "@pokedex/repository",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "lint": "oxlint --deny-warnings --format=default",
+    "format": "prettier --write --cache .",
+    "format:check": "prettier --check --cache .",
+    "test": "node --test \"docker/**/*.test.mjs\" \".github/**/*.test.mjs\" \"scripts/**/*.test.mjs\"",
+    "qa": "node scripts/qa.mjs"
+  },
+  "devDependencies": {
+    "oxlint": "^1.97.0",
+    "prettier": "^3.10.3"
+  }
+}

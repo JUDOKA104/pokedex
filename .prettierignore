@@ -1,0 +1,5 @@
+# Each app formats its own files (apps/web: Prettier, apps/api: PHP-CS-Fixer).
+apps/
+package-lock.json
+# The template of the course, kept as it was given.
+docs/design/
