@@ -10,15 +10,36 @@ Projet fil rouge de la formation « Révisions JavaScript, PHP, Git et Docker »
 | --------------- | ------------------------------------------------ | --------------- |
 | Front           | React 19, TypeScript, Vite                       | `apps/web`      |
 | API             | Symfony 8.2 (PHP 8.5), Doctrine ORM             | `apps/api`      |
-| Base de données | PostgreSQL                                       | `database`      |
-| Serveur web     | Apache (image `php:apache`)                      | `docker`        |
+| Base de données | PostgreSQL 18                                    | `compose.yaml`  |
+| Serveur web     | Apache (image `php:8.5-apache`)                  | `docker/api`    |
 | Données         | Import PokéAPI (commande Symfony)                | `apps/api`      |
 
 L'architecture et ses choix sont décrits dans [docs/architecture.md](docs/architecture.md). Les conventions Git et de code sont dans [docs/conventions.md](docs/conventions.md).
 
+## Démarrer avec Docker
+
+Prérequis : Docker Desktop (ou Docker Engine avec Compose), et Node pour les scripts de `docker/`.
+
+```bash
+node docker/init-env.mjs             # une seule fois : crée .env avec des identifiants aléatoires
+docker compose up --detach --wait   # construit les images, puis démarre PostgreSQL, l'API et le front
+node docker/qa.mjs                   # démarre la stack si besoin, puis vérifie chaque service
+docker compose down                  # arrête la stack (ajouter --volumes pour vider la base)
+```
+
+| Service | Adresse |
+| --- | --- |
+| Front (Vite) | http://localhost:5173 |
+| API (Apache, Symfony) | http://localhost:8080/api/health |
+| PostgreSQL | `localhost:5433`, base `pokedex`, identifiants dans `.env` |
+
+Aucun identifiant n'est versionné : `.env` est ignoré par Git, et `.env.example` liste les réglages attendus. Pour repartir d'identifiants neufs, supprimer `.env` et le volume de la base (`docker compose down --volumes`), puis relancer `node docker/init-env.mjs`.
+
+Le code de `apps/` est monté dans les conteneurs : une modification s'applique sans reconstruire les images. Les dépendances sont installées dans les images, et mises à jour au démarrage si un fichier lock a changé. Les migrations Doctrine sont jouées à chaque démarrage de l'API.
+
 ## Démarrer en local (sans Docker)
 
-Prérequis : PHP 8.5+ avec `pdo_pgsql`, Composer 2, Node 24 LTS.
+Prérequis : PHP 8.5+ avec `pdo_pgsql`, Composer 2, Node 24 LTS. Pour joindre une base, définir `DATABASE_URL` dans `apps/api/.env.local` (ignoré par Git).
 
 ```bash
 # API
@@ -33,8 +54,6 @@ npm install
 npm run dev          # http://localhost:5173
 npm run qa           # format, lint, tests et build (types compris), en parallèle
 ```
-
-La stack Docker (PostgreSQL, Apache, import PokéAPI) arrive avec le jalon `day-1`.
 
 ## Crédits
 
