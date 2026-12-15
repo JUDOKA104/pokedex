@@ -1,0 +1,22 @@
+# yaml-language-server: $schema=../schema.json
+# Limits on what an attacker could repeat. Sign-in attempts are limited by the firewall (security.yaml).
+rate_limiter:
+    limiters:
+        # Accounts created, by IP address.
+        registration:
+            policy: sliding_window
+            limit: 5
+            interval: '1 hour'
+            cache_pool: cache.limits
+        # Changes that need the password (email, password, deletion), by account.
+        account:
+            policy: sliding_window
+            limit: 10
+            interval: '15 minutes'
+            cache_pool: cache.limits
+        # Team saves, by account: bursts of 30, then one every two seconds.
+        teams:
+            policy: token_bucket
+            limit: 30
+            rate: { interval: '2 seconds', amount: 1 }
+            cache_pool: cache.limits
