@@ -8,9 +8,10 @@ use Doctrine\DBAL\Connection;
 use UnexpectedValueException;
 
 /**
- * The index of the Pokédex, in every language at once: every form with what the list shows, sorts and
- * filters on, the types and their efficacy. The web app loads it once, then searches, sorts and filters
- * without another request; with every name, a search finds "Pikachu" in French and in English.
+ * The index of the Pokédex, in every language at once: every form with what the list shows (its images,
+ * Shiny and animated included), sorts and filters on, the types and their efficacy. The web app loads it
+ * once, then searches, sorts and filters without another request; with every name, a search finds
+ * "Pikachu" in French and in English.
  *
  * PostgreSQL writes the JSON: PHP passes it on as is.
  */
@@ -56,7 +57,10 @@ final readonly class PokedexQuery
                     'height', p.height,
                     'weight', p.weight,
                     'stats', ARRAY[p.stat_hp, p.stat_attack, p.stat_defense, p.stat_special_attack, p.stat_special_defense, p.stat_speed],
-                    'sprite', media_path(coalesce(p.sprite_artwork, p.sprite_home, p.sprite_pixel), 'thumb')
+                    'sprite', media_path(coalesce(p.sprite_artwork, p.sprite_home, p.sprite_pixel), 'thumb'),
+                    'spriteShiny', media_path(coalesce(p.sprite_artwork_shiny, p.sprite_home_shiny), 'thumb'),
+                    'animated', media_path(p.sprite_animated, 'full'),
+                    'animatedShiny', media_path(p.sprite_animated_shiny, 'full')
                 ) ORDER BY p.species_id, p.id), '[]')
                 FROM pokemon p
                 JOIN species s ON s.id = p.species_id

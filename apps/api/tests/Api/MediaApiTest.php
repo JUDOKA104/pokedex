@@ -59,7 +59,12 @@ final class MediaApiTest extends ApiTestCase
         self::assertStringStartsWith('https://raw.githubusercontent.com/', $source);
         self::assertNull(self::at($shiny, 'width'));
 
-        self::assertSame('/media/venusaur-artwork.thumb.0123456789.avif', self::at($this->request('GET', '/api/pokedex'), 'pokemon', 2, 'sprite'));
+        $index = self::at($this->request('GET', '/api/pokedex'), 'pokemon', 2);
+        self::assertSame('/media/venusaur-artwork.thumb.0123456789.avif', self::at($index, 'sprite'));
+        self::assertSame(
+            ['https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/showdown/3.gif', 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/showdown/shiny/3.gif'],
+            [self::at($index, 'animated'), self::at($index, 'animatedShiny')],
+        );
     }
 
     public function testANewManifestReplacesThePreviousOneAndChangesTheVersionOnlyIfItDiffers(): void

@@ -178,6 +178,8 @@ final readonly class PokedexWriter
             'cry_url' => $pokemon->cryUrl,
             'cry_legacy_url' => $pokemon->cryLegacyUrl,
             'moves_version_group' => $pokemon->movesVersionGroup,
+            'form_item_id' => $data->formItems[$pokemon->id] ?? null,
+            'form_move_id' => $data->formMoves[$pokemon->id] ?? null,
         ], $data->pokemon)));
         $changes += $this->writeTexts('pokemon_translation', 'pokemon_id', array_map(fn (PokemonRecord $pokemon): array => $this->names($pokemon, $data), $data->pokemon));
 

@@ -36,7 +36,7 @@ final readonly class ImportReport
             'Moves' => $this->moves,
             'Moves learnt' => $this->learnedMoves,
             'Evolutions' => $this->evolutions,
-            'Evolution items' => $this->items,
+            'Items (evolutions, Mega Stones)' => $this->items,
             'Egg groups' => $this->eggGroups,
         ];
     }

@@ -1,0 +1,14 @@
+{
+  "id": 44,
+  "name": "mega-stones",
+  "items": [
+    {
+      "name": "venusaurite",
+      "url": "https://pokeapi.co/api/v2/item/698/"
+    },
+    {
+      "name": "charizardite-x",
+      "url": "https://pokeapi.co/api/v2/item/699/"
+    }
+  ]
+}
