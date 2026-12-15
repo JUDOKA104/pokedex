@@ -1,5 +1,5 @@
 #!/bin/sh
-# Prepares the API before starting Apache: dependencies, write access to var/, and database migrations.
+# Prepares the API before starting Apache: dependencies, write access to var/, database migrations and data.
 set -eu
 
 composer install --no-interaction --no-progress
@@ -10,5 +10,10 @@ setfacl -R -m u:www-data:rwX -m u:root:rwX var
 setfacl -dR -m u:www-data:rwX -m u:root:rwX var
 
 php bin/console doctrine:migrations:migrate --no-interaction --allow-no-migration
+
+# An empty Pokédex is filled from an archive, if there is one (bin/console pokedex:export): no need for PokéAPI.
+if [ -f data/pokedex.gz ]; then
+    php bin/console pokedex:load --if-empty --no-interaction
+fi
 
 exec "$@"
