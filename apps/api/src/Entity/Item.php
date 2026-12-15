@@ -8,7 +8,7 @@ use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
 
 /**
- * An item used by an evolution, such as Pierre Feu. Only the items that evolutions need are imported.
+ * An item used by an evolution, such as Pierre Feu, or by a form, such as Dracaufite X. Only those items are imported.
  */
 #[ORM\Entity(readOnly: true)]
 #[ORM\Table(name: 'item')]

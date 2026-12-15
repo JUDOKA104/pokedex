@@ -15,6 +15,8 @@ final readonly class ItemRecord
         /** @var array<string, string> by locale */
         public array $names,
         public ?string $spriteUrl,
+        /** @var array<string, string|null> by locale: the latest game text, which names the Pokémon of a Mega Stone */
+        public array $descriptions = [],
     ) {
     }
 }

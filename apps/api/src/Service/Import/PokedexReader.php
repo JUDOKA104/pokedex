@@ -13,6 +13,7 @@ use App\Service\PokeApi\Mapper\SpeciesMapper;
 use App\Service\PokeApi\Payload;
 use App\Service\PokeApi\PokeApiClient;
 use App\Service\PokeApi\Record\EvolutionRecord;
+use App\Service\PokeApi\Record\ItemRecord;
 use App\Service\PokeApi\Record\LearnedMoveRecord;
 use App\Service\PokeApi\Record\MoveRecord;
 use App\Service\PokeApi\Record\PokemonAbilityRecord;
@@ -46,13 +47,17 @@ final readonly class PokedexReader
 
         $species = [];
         $versionGroupOrder = [];
+        $stoneIds = [];
         $this->fetch('Species', [
             'pokemon-species' => null === $limit ? $speciesIds : \array_slice($speciesIds, 0, $limit),
             // The games, in release order, to pick the one the moves come from.
             'version-group' => $versionGroupIds,
-        ], $progress, function (string $resource, Payload $payload) use (&$species, &$versionGroupOrder): void {
+            'item-category' => [FormTriggers::MEGA_STONES],
+        ], $progress, function (string $resource, Payload $payload) use (&$species, &$versionGroupOrder, &$stoneIds): void {
             if ('version-group' === $resource) {
                 $versionGroupOrder[$payload->string('name')] = $payload->int('order');
+            } elseif ('item-category' === $resource) {
+                $stoneIds = array_map(static fn (Payload $item): int => $item->idFromUrl('url'), $payload->list('items'));
             } else {
                 $record = $this->speciesMapper->map($payload);
                 $species[$record->id] = $record;
@@ -78,6 +83,10 @@ final readonly class PokedexReader
             static fn (EvolutionRecord $evolution): bool => isset($species[$evolution->fromSpeciesId], $species[$evolution->toSpeciesId]),
         ));
 
+        $evolutionItems = self::distinct(array_map(
+            static fn (EvolutionRecord $evolution): array => array_filter([$evolution->itemId, $evolution->heldItemId]),
+            $evolutions,
+        ));
         $forms = $abilities = $moves = $items = $eggGroups = [];
         $this->fetch('Details', [
             'pokemon-form' => self::distinct(array_map(static fn (PokemonRecord $record): array => [$record->formId], $pokemon)),
@@ -91,11 +100,10 @@ final readonly class PokedexReader
                     $pokemon,
                 ),
                 array_filter(array_map(static fn (EvolutionRecord $evolution): ?int => $evolution->knownMoveId, $evolutions)),
+                FormTriggers::moveIds($pokemon),
             ]),
-            'item' => self::distinct(array_map(
-                static fn (EvolutionRecord $evolution): array => array_filter([$evolution->itemId, $evolution->heldItemId]),
-                $evolutions,
-            )),
+            // The Mega Stones are all read: their text says which form each one is for.
+            'item' => self::distinct([$evolutionItems, $stoneIds, FormTriggers::orbIds($pokemon)]),
             'egg-group' => self::distinct(array_map(static fn (SpeciesRecord $record): array => $record->eggGroupIds, $species)),
         ], $progress, function (string $resource, Payload $payload) use (&$forms, &$abilities, &$moves, &$items, &$eggGroups): void {
             match ($resource) {
@@ -106,6 +114,13 @@ final readonly class PokedexReader
                 default => $eggGroups[$payload->int('id')] = $this->referenceMapper->eggGroup($payload),
             };
         });
+
+        // Each Mega Stone goes to its form; the stones of the forms left out by the limit are not kept.
+        $formItems = FormTriggers::items($pokemon, $species, array_map(
+            static fn (ItemRecord $item): array => ['slug' => $item->slug, 'text' => $item->descriptions['en'] ?? ''],
+            array_intersect_key($items, array_flip($stoneIds)),
+        ));
+        $items = array_intersect_key($items, array_flip([...$evolutionItems, ...$formItems]));
 
         $types = [];
         $this->fetch('Types', [
@@ -118,7 +133,7 @@ final readonly class PokedexReader
             $types[$record->id] = $record;
         });
 
-        return new PokedexData($species, $pokemon, $forms, $evolutions, $types, $abilities, $moves, $items, $eggGroups);
+        return new PokedexData($species, $pokemon, $forms, $evolutions, $types, $abilities, $moves, $items, $eggGroups, $formItems, FormTriggers::moves($pokemon));
     }
 
     /**

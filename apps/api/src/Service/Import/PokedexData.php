@@ -30,6 +30,8 @@ final readonly class PokedexData
      * @param array<int, MoveRecord>    $moves
      * @param array<int, ItemRecord>    $items
      * @param array<int, NamedRecord>   $eggGroups
+     * @param array<int, int>           $formItems  the item a form needs in battle, by Pokémon (see FormTriggers)
+     * @param array<int, int>           $formMoves  the move a form needs instead, by Pokémon
      */
     public function __construct(
         public array $species,
@@ -41,6 +43,8 @@ final readonly class PokedexData
         public array $moves,
         public array $items,
         public array $eggGroups,
+        public array $formItems = [],
+        public array $formMoves = [],
     ) {
     }
 }

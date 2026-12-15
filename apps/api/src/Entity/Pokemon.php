@@ -77,6 +77,14 @@ class Pokemon
     #[ORM\Column(length: 40, nullable: true)]
     public private(set) ?string $movesVersionGroup;
 
+    /** The item it needs to appear in battle: a Mega Stone, or the orb of a Primal Reversion. */
+    #[ORM\ManyToOne]
+    public private(set) ?Item $formItem;
+
+    /** The move it needs instead: Mega Rayquaza and Dragon Ascent. */
+    #[ORM\ManyToOne]
+    public private(set) ?Move $formMove;
+
     /** @var Collection<int, PokemonAbility> */
     #[ORM\OneToMany(targetEntity: PokemonAbility::class, mappedBy: 'pokemon')]
     #[ORM\OrderBy(['slot' => 'ASC'])]

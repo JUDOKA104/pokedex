@@ -57,6 +57,35 @@ final class PokedexApiTest extends ApiTestCase
         self::assertSame('Venusaur', self::at($this->request('GET', '/api/en/pokemon/3'), 'name'));
     }
 
+    public function testTheMegaEvolutionNamesItsStoneAndItsForm(): void
+    {
+        $mega = $this->request('GET', '/api/fr/pokemon/10033');
+
+        self::assertSame(['slug' => 'venusaurite', 'name' => 'Florizarrite'], array_intersect_key((array) self::at($mega, 'formItem'), ['slug' => 0, 'name' => 0]));
+        self::assertNull(self::at($mega, 'formMove'));
+        self::assertSame([3, 'Florizarre', 80], [self::at($mega, 'defaultForm', 'id'), self::at($mega, 'defaultForm', 'name'), self::at($mega, 'defaultForm', 'stats', 'hp')]);
+        self::assertSame([null, 'venusaurite', null], array_map(
+            static fn (mixed $item): mixed => \is_array($item) ? $item['slug'] : null,
+            self::pluck(self::at($mega, 'forms'), 'item'),
+        ));
+
+        // The family lists the battle forms of each species, with what they need.
+        self::assertSame([[], [], [10033, 10195]], array_map(
+            static fn (mixed $forms): array => array_column((array) $forms, 'id'),
+            self::pluck(self::at($mega, 'evolution', 'species'), 'battleForms'),
+        ));
+        self::assertSame('venusaurite', self::at($mega, 'evolution', 'species', 2, 'battleForms', 0, 'item', 'slug'));
+
+        // Gigantamax Venusaur has no moves of its own in PokéAPI: it knows those of Venusaur.
+        $gigantamax = $this->request('GET', '/api/fr/pokemon/10195');
+        self::assertSame(['Florizarre', 'scarlet-violet', 3], [self::at($gigantamax, 'moves', 'from'), self::at($gigantamax, 'moves', 'game'), \count((array) self::at($gigantamax, 'moves', 'list'))]);
+        self::assertNull(self::at($mega, 'moves', 'from'));
+
+        // The default form needs nothing, and is its own reference.
+        $venusaur = $this->request('GET', '/api/fr/pokemon/3');
+        self::assertSame([null, null, null], [self::at($venusaur, 'formItem'), self::at($venusaur, 'formMove'), self::at($venusaur, 'defaultForm')]);
+    }
+
     public function testAMissingPokemonOrLanguageIsNotFound(): void
     {
         self::assertProblem(404, 'not_found', $this->request('GET', '/api/fr/pokemon/999'));
