@@ -27,17 +27,6 @@ class Species
     #[ORM\Column(length: 50, unique: true)]
     public private(set) string $slug;
 
-    #[ORM\Column(length: 50)]
-    public private(set) string $name;
-
-    /** Such as "Pokémon Graine". */
-    #[ORM\Column(length: 50, nullable: true)]
-    public private(set) ?string $genus;
-
-    /** The most recent Pokédex entry. */
-    #[ORM\Column(type: Types::TEXT, nullable: true)]
-    public private(set) ?string $description;
-
     /** The generation that introduced the species, from 1. */
     #[ORM\Column(type: Types::SMALLINT)]
     public private(set) int $generation;

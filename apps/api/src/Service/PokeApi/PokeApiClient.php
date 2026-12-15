@@ -6,6 +6,7 @@ namespace App\Service\PokeApi;
 
 use Generator;
 use LogicException;
+use Symfony\Component\DependencyInjection\Attribute\Target;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
 use Symfony\Contracts\HttpClient\ResponseInterface;
 
@@ -18,6 +19,7 @@ final readonly class PokeApiClient
     private const int CONCURRENCY = 24;
 
     public function __construct(
+        #[Target('pokeapi.client')]
         private HttpClientInterface $pokeapiClient,
     ) {
     }

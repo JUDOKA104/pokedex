@@ -23,9 +23,6 @@ class Item
     #[ORM\Column(length: 60, unique: true)]
     public private(set) string $slug;
 
-    #[ORM\Column(length: 60)]
-    public private(set) string $name;
-
     #[ORM\Column(nullable: true)]
     public private(set) ?string $spriteUrl;
 }

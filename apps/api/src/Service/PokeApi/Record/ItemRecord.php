@@ -12,7 +12,8 @@ final readonly class ItemRecord
     public function __construct(
         public int $id,
         public string $slug,
-        public string $name,
+        /** @var array<string, string> by locale */
+        public array $names,
         public ?string $spriteUrl,
     ) {
     }

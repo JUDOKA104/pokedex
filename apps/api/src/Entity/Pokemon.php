@@ -31,14 +31,6 @@ class Pokemon
     #[ORM\Column(length: 50, unique: true)]
     public private(set) string $slug;
 
-    /** Full name, such as "Méga-Florizarre". */
-    #[ORM\Column(length: 80)]
-    public private(set) string $name;
-
-    /** Name of the form alone, such as "Forme d'Alola". Null when the species has a single form. */
-    #[ORM\Column(length: 50, nullable: true)]
-    public private(set) ?string $formName;
-
     #[ORM\Column(length: 12, enumType: FormKind::class)]
     public private(set) FormKind $formKind;
 

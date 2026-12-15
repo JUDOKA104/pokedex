@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Tests\Command;
 
-use App\Entity\EggGroup;
 use App\Entity\Pokemon;
 use App\Entity\PokemonAbility;
 use App\Entity\Species;
@@ -24,6 +23,8 @@ final class ImportPokedexCommandTest extends KernelTestCase
     private const array TABLES = [
         'species', 'pokemon', 'type', 'ability', 'move', 'item', 'egg_group',
         'pokemon_move', 'pokemon_ability', 'species_egg_group', 'type_efficacy', 'evolution',
+        'species_translation', 'pokemon_translation', 'type_translation', 'ability_translation',
+        'move_translation', 'item_translation', 'egg_group_translation', 'dataset',
     ];
 
     private CommandTester $command;
@@ -41,15 +42,28 @@ final class ImportPokedexCommandTest extends KernelTestCase
         self::assertSame([
             'species' => 3, 'pokemon' => 5, 'type' => 3, 'ability' => 3, 'move' => 3, 'item' => 0, 'egg_group' => 2,
             'pokemon_move' => 12, 'pokemon_ability' => 9, 'species_egg_group' => 6, 'type_efficacy' => 9, 'evolution' => 2,
+            // One row of texts per language of the site.
+            'species_translation' => 6, 'pokemon_translation' => 10, 'type_translation' => 6, 'ability_translation' => 6,
+            'move_translation' => 6, 'item_translation' => 0, 'egg_group_translation' => 4, 'dataset' => 1,
         ], $this->rowCounts());
         self::assertMatchesRegularExpression('/Moves learnt\s+12/', $this->command->getDisplay());
 
-        $venusaur = $this->entity(Species::class, 3);
-        self::assertSame(['Florizarre', 'Pokémon Graine'], [$venusaur->name, $venusaur->genus]);
-        self::assertSame(['Monstrueux', 'Végétal'], array_map(static fn (EggGroup $group): string => $group->name, $venusaur->eggGroups->getValues()));
         self::assertSame(
-            [['Florizarre', FormKind::Default], ['Méga-Florizarre', FormKind::Mega], ['Florizarre Gigamax', FormKind::Gigantamax]],
-            array_map(static fn (Pokemon $form): array => [$form->name, $form->formKind], $venusaur->varieties->getValues()),
+            [['fr', 'Florizarre', 'Pokémon Graine'], ['en', 'Venusaur', 'Seed Pokémon']],
+            $this->rows('SELECT locale, name, genus FROM species_translation WHERE species_id = 3 ORDER BY locale DESC'),
+        );
+        self::assertSame(
+            [['Monstrueux'], ['Végétal']],
+            $this->rows("SELECT name FROM egg_group_translation WHERE locale = 'fr' ORDER BY egg_group_id"),
+        );
+        $venusaur = $this->entity(Species::class, 3);
+        self::assertSame(
+            [FormKind::Default, FormKind::Mega, FormKind::Gigantamax],
+            array_map(static fn (Pokemon $form): FormKind => $form->formKind, $venusaur->varieties->getValues()),
+        );
+        self::assertSame(
+            [['Florizarre', 'Venusaur'], ['Méga-Florizarre', 'Mega Venusaur'], ['Florizarre Gigamax', 'Gigantamax Venusaur']],
+            $this->rows("SELECT f.name, e.name FROM pokemon_translation f JOIN pokemon_translation e ON e.pokemon_id = f.pokemon_id AND e.locale = 'en' WHERE f.locale = 'fr' AND f.pokemon_id IN (3, 10033, 10195) ORDER BY f.pokemon_id"),
         );
     }
 
@@ -58,17 +72,18 @@ final class ImportPokedexCommandTest extends KernelTestCase
         $this->command->execute([]);
 
         $venusaur = $this->entity(Pokemon::class, 3);
-        self::assertSame(['Plante', 'Poison'], [$venusaur->primaryType->name, $venusaur->secondaryType?->name]);
+        self::assertSame(['grass', 'poison'], [$venusaur->primaryType->slug, $venusaur->secondaryType?->slug]);
         self::assertSame(
-            [['Engrais', false], ['Chlorophylle', true]],
-            array_map(static fn (PokemonAbility $ability): array => [$ability->ability->name, $ability->isHidden], $venusaur->abilities->getValues()),
+            [['overgrow', false], ['chlorophyll', true]],
+            array_map(static fn (PokemonAbility $ability): array => [$ability->ability->slug, $ability->isHidden], $venusaur->abilities->getValues()),
         );
         self::assertSame('scarlet-violet', $venusaur->movesVersionGroup);
         self::assertCount(3, $venusaur->moves);
         self::assertStringEndsWith('/other/showdown/3.gif', (string) $venusaur->sprites->animated);
 
         $gigantamax = $this->entity(Pokemon::class, 10195);
-        self::assertSame(['Forme Gigamax', true], [$gigantamax->formName, $gigantamax->isBattleOnly]);
+        self::assertTrue($gigantamax->isBattleOnly);
+        self::assertSame([['Forme Gigamax'], ['Gigantamax Form']], $this->rows('SELECT form_name FROM pokemon_translation WHERE pokemon_id = 10195 ORDER BY locale DESC'));
         self::assertCount(0, $gigantamax->moves);
     }
 
@@ -90,11 +105,15 @@ final class ImportPokedexCommandTest extends KernelTestCase
     {
         $this->command->execute([]);
         $counts = $this->rowCounts();
+        $connection = self::getContainer()->get(Connection::class);
+        $connection->executeStatement("UPDATE dataset SET updated_at = '2000-01-01'");
 
         $this->command->execute([]);
 
         $this->command->assertCommandIsSuccessful();
         self::assertSame($counts, $this->rowCounts());
+        // Nothing changed: the version of the Pokédex, and the cache keys of the API, stay the same.
+        self::assertSame('2000-01-01 00:00:00+00', $connection->fetchOne("SELECT updated_at AT TIME ZONE 'UTC' || '+00' FROM dataset"));
     }
 
     public function testLimitImportsTheFirstSpeciesOnly(): void
@@ -112,6 +131,14 @@ final class ImportPokedexCommandTest extends KernelTestCase
     {
         self::assertSame(Command::INVALID, $this->command->execute(['--limit' => '0']));
         self::assertStringContainsString('The limit must be a positive number.', $this->command->getDisplay());
+    }
+
+    /**
+     * @return list<list<mixed>>
+     */
+    private function rows(string $sql): array
+    {
+        return self::getContainer()->get(Connection::class)->fetchAllNumeric($sql);
     }
 
     /**

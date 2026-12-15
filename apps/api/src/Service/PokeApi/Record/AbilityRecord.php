@@ -12,8 +12,10 @@ final readonly class AbilityRecord
     public function __construct(
         public int $id,
         public string $slug,
-        public string $name,
-        public ?string $description,
+        /** @var array<string, string> by locale */
+        public array $names,
+        /** @var array<string, string|null> by locale */
+        public array $descriptions,
     ) {
     }
 }
