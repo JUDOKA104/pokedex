@@ -19,6 +19,8 @@ final readonly class TeamInput
     public function __construct(
         #[Assert\NotBlank(normalizer: 'trim')]
         #[Assert\Length(max: Team::MAX_NAME_LENGTH, normalizer: 'trim')]
+        // No control characters, nor the ones that turn text around (U+202E…): a shared name could hide its real text.
+        #[Assert\Regex(pattern: '/^[^\p{Cc}\x{200E}\x{200F}\x{202A}-\x{202E}\x{2066}-\x{2069}]*$/u', message: 'The name cannot hold control characters.')]
         public string $name,
         #[Assert\Count(min: 1, max: Team::MAX_MEMBERS)]
         #[Assert\All([new Assert\Type('int'), new Assert\Positive()])]
