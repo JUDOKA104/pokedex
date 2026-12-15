@@ -1,0 +1,90 @@
+# Conventions
+
+## Branches
+
+Le travail est découpé en jalons (une branche `day-N`) et en fonctionnalités (une branche `feat/…`).
+
+```
+main ◄── day-1 ◄── feat/project-skeleton
+               ◄── feat/docker-stack
+               ◄── feat/pokeapi-import
+     ◄── day-2 ◄── feat/…
+```
+
+- `main` ne contient que des jalons terminés.
+- `day-N` est la branche d'intégration du jalon. Elle part de `main` (ou du jalon précédent).
+- `feat/…`, `fix/…`, `chore/…` partent de `day-N`. Une PR par fonctionnalité, vers `day-N`.
+- En fin de jalon : une PR `day-N` vers `main`, puis un tag (`v0.1.0`, `v0.2.0`…).
+
+| Jalon | Contenu |
+| --- | --- |
+| `day-1` · Socle et données | squelette du projet, stack Docker, schéma PostgreSQL, import PokéAPI |
+| `day-2` · Pokédex et équipes | API et écrans du catalogue, de la fiche et des équipes |
+| `day-3` · Production | image de production, CI GitHub Actions, Docker Hub, mise en ligne |
+
+## Commits
+
+[Conventional Commits](https://www.conventionalcommits.org/fr/v1.0.0/) : `type(portée): message`.
+
+- La portée est obligatoire.
+- Le message est en anglais, à l'impératif, commence par une minuscule, sans point final, et la ligne entière fait 72 caractères au plus.
+- Il dit à lui seul ce que fait le commit : pas de description sous le titre. Le détail (contexte, choix, comment vérifier) va dans la description de la PR.
+- Un commit = un changement cohérent sur une seule portée. Un changement qui touche l'API et le front fait deux commits.
+
+| Types | Usage |
+| --- | --- |
+| `feat` | nouvelle fonctionnalité |
+| `fix` | correction de bug |
+| `refactor` | code réorganisé, même comportement |
+| `perf` | performance |
+| `test` | tests ajoutés ou corrigés |
+| `docs` | documentation |
+| `style` | mise en forme du code, sans changement de comportement |
+| `build` | dépendances, build, images Docker |
+| `ci` | intégration continue |
+| `chore` | configuration et outillage du dépôt |
+
+| Portées | Partie du dépôt |
+| --- | --- |
+| `api` | `apps/api` |
+| `web` | `apps/web` |
+| `docker` | `compose.yaml`, `docker/` |
+| `db` | schéma et migrations |
+| `import` | import PokéAPI |
+| `actions` | `.github/` |
+| `repo` | racine du dépôt et documentation générale (`.gitignore`, `LICENSE`, `README.md`, `docs/`…) |
+
+Exemples : `feat(api): list the pokémon with pagination`, `ci(actions): cache the composer dependencies`.
+
+## Code
+
+- Code, noms et commentaires en anglais.
+- Une classe ou un composant par fichier. Petites fonctions, un seul rôle chacune.
+- Un commentaire explique le pourquoi, jamais ce que le code dit déjà.
+- `php bin/qa` et `npm run qa` passent avant chaque PR.
+
+## Intégration continue
+
+Le workflow [`.github/workflows/ci.yml`](../.github/workflows/ci.yml) tourne sur chaque PR (quelle que soit sa branche cible) et après chaque merge dans `main`. Il ne contient pas de logique : il appelle les mêmes commandes qu'en local (`php bin/qa`, `npm run qa`) et des actions composites.
+
+Tous les contrôles tournent à chaque fois, quelle que soit la partie modifiée : le but est d'attraper toute régression.
+
+| Job | Rôle |
+| --- | --- |
+| `API (Symfony)` | PHP-CS-Fixer, PHPStan, PHPUnit, en parallèle |
+| `Web (React)` | Prettier, oxlint, Vitest et build (TypeScript compris), en parallèle |
+| `CI` | passe seulement si les deux jobs ci-dessus passent |
+
+Les jobs `API (Symfony)` et `Web (React)` publient leurs résultats ; le job `CI` en tire un rapport qualité unique sur la page du run : un verdict, un tableau de tous les contrôles (application, outil, résultat, détails, durée) et, pour chaque contrôle en échec, la fin de sa sortie dans un bloc dépliable. Les erreurs de PHPStan et de Vitest apparaissent aussi en annotations dans l'onglet *Files changed* de la PR.
+
+Les dépendances sont restaurées depuis le cache (`vendor/`, `node_modules/`) : Composer et npm ne tournent que si le fichier lock change. Les caches de PHP-CS-Fixer et PHPStan sont aussi conservés d'un run à l'autre.
+
+| Fichier | Rôle |
+| --- | --- |
+| `.github/actions/setup-api` | PHP, dépendances Composer, caches des outils |
+| `.github/actions/setup-web` | Node (version de `.nvmrc`), `node_modules` |
+| `.github/actions/quality-gate` | écrit le rapport qualité, et échoue si un job n'a pas réussi |
+| `apps/api/bin/qa` | lance les contrôles de l'API en parallèle, publie leurs résultats en CI |
+| `apps/web/scripts/qa.ts` | lance les contrôles du front en parallèle, publie leurs résultats en CI |
+
+Le check `CI` est obligatoire pour merger une PR vers `main` et vers les branches `day-*` (règle de branche GitHub).
