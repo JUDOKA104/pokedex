@@ -1,0 +1,173 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Query;
+
+use App\Enum\Locale;
+use Doctrine\DBAL\Connection;
+
+/**
+ * Everything the page of a Pokémon shows, in one language: its species, abilities, forms, evolution family,
+ * moves, and the species before and after it in the national Pokédex.
+ *
+ * PostgreSQL writes the JSON: PHP passes it on as is.
+ */
+final readonly class PokemonQuery
+{
+    private const string SQL = <<<'SQL'
+        SELECT json_build_object(
+            'id', p.id,
+            'species', s.id,
+            'slug', p.slug,
+            'name', pt.name,
+            'formName', pt.form_name,
+            'kind', p.form_kind,
+            'battleOnly', p.is_battle_only,
+            'genus', st.genus,
+            'description', st.description,
+            'generation', s.generation,
+            'color', s.color,
+            'growthRate', s.growth_rate,
+            'genderRate', s.gender_rate,
+            'captureRate', s.capture_rate,
+            'baseHappiness', s.base_happiness,
+            'hatchCounter', s.hatch_counter,
+            'tags', array_remove(ARRAY[
+                CASE WHEN s.is_legendary THEN 'legendary' END,
+                CASE WHEN s.is_mythical THEN 'mythical' END,
+                CASE WHEN s.is_baby THEN 'baby' END
+            ], NULL),
+            'height', p.height,
+            'weight', p.weight,
+            'baseExperience', p.base_experience,
+            'types', array_remove(ARRAY[t1.slug, t2.slug], NULL),
+            'stats', json_build_object(
+                'hp', p.stat_hp, 'attack', p.stat_attack, 'defense', p.stat_defense,
+                'specialAttack', p.stat_special_attack, 'specialDefense', p.stat_special_defense, 'speed', p.stat_speed
+            ),
+            'effort', json_build_object(
+                'hp', p.effort_hp, 'attack', p.effort_attack, 'defense', p.effort_defense,
+                'specialAttack', p.effort_special_attack, 'specialDefense', p.effort_special_defense, 'speed', p.effort_speed
+            ),
+            'sprites', json_build_object(
+                'artwork', p.sprite_artwork, 'artworkShiny', p.sprite_artwork_shiny,
+                'home', p.sprite_home, 'homeShiny', p.sprite_home_shiny,
+                'animated', p.sprite_animated, 'animatedBack', p.sprite_animated_back,
+                'animatedShiny', p.sprite_animated_shiny, 'animatedBackShiny', p.sprite_animated_back_shiny,
+                'pixel', p.sprite_pixel
+            ),
+            'cries', json_build_object('latest', p.cry_url, 'legacy', p.cry_legacy_url),
+            'abilities', (
+                SELECT coalesce(json_agg(json_build_object(
+                    'slug', a.slug, 'name', at.name, 'description', at.description, 'hidden', pa.is_hidden
+                ) ORDER BY pa.slot), '[]')
+                FROM pokemon_ability pa
+                JOIN ability a ON a.id = pa.ability_id
+                JOIN ability_translation at ON at.ability_id = a.id AND at.locale = :locale
+                WHERE pa.pokemon_id = p.id
+            ),
+            'eggGroups', (
+                SELECT coalesce(json_agg(json_build_object('slug', g.slug, 'name', gt.name) ORDER BY g.id), '[]')
+                FROM species_egg_group sg
+                JOIN egg_group g ON g.id = sg.egg_group_id
+                JOIN egg_group_translation gt ON gt.egg_group_id = g.id AND gt.locale = :locale
+                WHERE sg.species_id = s.id
+            ),
+            'forms', (
+                SELECT json_agg(json_build_object(
+                    'id', f.id, 'slug', f.slug, 'name', ft.name, 'formName', ft.form_name, 'kind', f.form_kind,
+                    'types', array_remove(ARRAY[ft1.slug, ft2.slug], NULL),
+                    'sprite', coalesce(f.sprite_artwork, f.sprite_home, f.sprite_pixel)
+                ) ORDER BY f.id)
+                FROM pokemon f
+                JOIN pokemon_translation ft ON ft.pokemon_id = f.id AND ft.locale = :locale
+                JOIN type ft1 ON ft1.id = f.primary_type_id
+                LEFT JOIN type ft2 ON ft2.id = f.secondary_type_id
+                WHERE f.species_id = s.id
+            ),
+            'evolution', json_build_object(
+                -- The species of the family, each with its default form.
+                'species', (
+                    SELECT json_agg(json_build_object(
+                        'id', cs.id, 'pokemon', cp.id, 'name', cst.name,
+                        'types', array_remove(ARRAY[ct1.slug, ct2.slug], NULL),
+                        'sprite', coalesce(cp.sprite_artwork, cp.sprite_home, cp.sprite_pixel)
+                    ) ORDER BY cs.id)
+                    FROM species cs
+                    JOIN species_translation cst ON cst.species_id = cs.id AND cst.locale = :locale
+                    JOIN pokemon cp ON cp.species_id = cs.id AND cp.form_kind = 'default'
+                    JOIN type ct1 ON ct1.id = cp.primary_type_id
+                    LEFT JOIN type ct2 ON ct2.id = cp.secondary_type_id
+                    WHERE cs.evolution_chain_id = s.evolution_chain_id
+                ),
+                -- How each one evolves into the next.
+                'links', (
+                    SELECT coalesce(json_agg(json_build_object(
+                        'from', e.from_species_id, 'to', e.to_species_id, 'trigger', e.trigger, 'minLevel', e.min_level,
+                        'item', CASE WHEN i.id IS NOT NULL THEN json_build_object('slug', i.slug, 'name', it.name, 'sprite', i.sprite_url) END,
+                        'heldItem', CASE WHEN h.id IS NOT NULL THEN json_build_object('slug', h.slug, 'name', ht.name, 'sprite', h.sprite_url) END,
+                        'knownMove', CASE WHEN m.id IS NOT NULL THEN json_build_object('slug', m.slug, 'name', mt.name) END,
+                        'conditions', e.conditions
+                    ) ORDER BY e.from_species_id, e.to_species_id, e.position), '[]')
+                    FROM evolution e
+                    JOIN species fs ON fs.id = e.from_species_id
+                    LEFT JOIN item i ON i.id = e.item_id
+                    LEFT JOIN item_translation it ON it.item_id = i.id AND it.locale = :locale
+                    LEFT JOIN item h ON h.id = e.held_item_id
+                    LEFT JOIN item_translation ht ON ht.item_id = h.id AND ht.locale = :locale
+                    LEFT JOIN move m ON m.id = e.known_move_id
+                    LEFT JOIN move_translation mt ON mt.move_id = m.id AND mt.locale = :locale
+                    WHERE fs.evolution_chain_id = s.evolution_chain_id
+                )
+            ),
+            'moves', json_build_object(
+                'game', p.moves_version_group,
+                'list', (
+                    SELECT coalesce(json_agg(json_build_object(
+                        'slug', m.slug, 'name', mt.name, 'description', mt.description, 'type', mty.slug,
+                        'category', m.damage_class, 'power', m.power, 'accuracy', m.accuracy, 'pp', m.pp,
+                        'priority', m.priority, 'method', pm.method, 'level', pm.level
+                    ) ORDER BY array_position(ARRAY['level-up', 'machine', 'egg', 'tutor', 'other']::varchar[], pm.method), pm.level, mt.name), '[]')
+                    FROM pokemon_move pm
+                    JOIN move m ON m.id = pm.move_id
+                    JOIN move_translation mt ON mt.move_id = m.id AND mt.locale = :locale
+                    JOIN type mty ON mty.id = m.type_id
+                    WHERE pm.pokemon_id = p.id
+                )
+            ),
+            'previous', (
+                SELECT json_build_object('id', ps.id, 'slug', ps.slug, 'name', pst.name)
+                FROM species ps JOIN species_translation pst ON pst.species_id = ps.id AND pst.locale = :locale
+                WHERE ps.id < s.id ORDER BY ps.id DESC LIMIT 1
+            ),
+            'next', (
+                SELECT json_build_object('id', ns.id, 'slug', ns.slug, 'name', nst.name)
+                FROM species ns JOIN species_translation nst ON nst.species_id = ns.id AND nst.locale = :locale
+                WHERE ns.id > s.id ORDER BY ns.id LIMIT 1
+            )
+        )
+        FROM pokemon p
+        JOIN species s ON s.id = p.species_id
+        JOIN pokemon_translation pt ON pt.pokemon_id = p.id AND pt.locale = :locale
+        JOIN species_translation st ON st.species_id = s.id AND st.locale = :locale
+        JOIN type t1 ON t1.id = p.primary_type_id
+        LEFT JOIN type t2 ON t2.id = p.secondary_type_id
+        WHERE p.id = :id
+        SQL;
+
+    public function __construct(
+        private Connection $connection,
+    ) {
+    }
+
+    /**
+     * @return string|null JSON, or null when there is no such Pokémon
+     */
+    public function json(int $id, Locale $locale): ?string
+    {
+        $json = $this->connection->fetchOne(self::SQL, ['id' => $id, 'locale' => $locale->value]);
+
+        return \is_string($json) ? $json : null;
+    }
+}
