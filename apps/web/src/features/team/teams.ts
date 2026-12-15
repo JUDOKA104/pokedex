@@ -2,7 +2,7 @@ import { useSyncExternalStore } from 'react'
 import { getAccount, sessionExpired, subscribeSession } from '@/features/account/session'
 import { ApiError, request } from '@/shared/api/client'
 import type { Team } from '@/shared/api/types'
-import { getMessages } from '@/shared/i18n/i18n'
+import { getMessages, localePath } from '@/shared/i18n/i18n'
 import { showToast } from '@/shared/toast/toasts'
 
 /*
@@ -271,7 +271,7 @@ async function importGuestTeam(): Promise<void> {
   update({ guest: [], teams: [created, ...state.teams], activeId: created.id })
   showToast({
     message: getMessages().team.imported,
-    action: { label: getMessages().team.see, to: '/team' },
+    action: { label: getMessages().team.see, to: localePath('/team') },
   })
 }
 

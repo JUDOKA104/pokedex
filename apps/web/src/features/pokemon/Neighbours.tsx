@@ -16,7 +16,7 @@ interface Props {
 
 /** The species before and after, also on the arrow keys of the keyboard. */
 export function Neighbours({ previous, next, shiny }: Props) {
-  const { t } = useI18n()
+  const { t, path } = useI18n()
   const navigate = useNavigate()
 
   useEffect(() => {
@@ -29,11 +29,11 @@ export function Neighbours({ previous, next, shiny }: Props) {
       )
       if (typing || event.altKey || event.ctrlKey || event.metaKey) return
       const target = event.key === 'ArrowLeft' ? previous : event.key === 'ArrowRight' ? next : null
-      if (target) navigate(`/pokemon/${target.slug}`)
+      if (target) navigate(path(`/pokemon/${target.slug}`))
     }
     document.addEventListener('keydown', move)
     return () => document.removeEventListener('keydown', move)
-  }, [navigate, next, previous])
+  }, [navigate, next, path, previous])
 
   return (
     <nav className="neighbours" aria-label={t.detail.neighbours}>
@@ -58,13 +58,14 @@ interface LinkProps {
 }
 
 function NeighbourLink({ neighbour, shiny, label, side }: LinkProps) {
+  const { path } = useI18n()
   const { byId } = usePokedex()
   const entry = byId.get(neighbour.id)
   const picture = entry ? stillSprite(entry, shiny) : null
 
   return (
     <Link
-      to={`/pokemon/${neighbour.slug}`}
+      to={path(`/pokemon/${neighbour.slug}`)}
       className={side}
       aria-label={`${label} : ${neighbour.name}`}
     >

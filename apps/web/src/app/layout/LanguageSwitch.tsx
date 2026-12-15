@@ -1,20 +1,21 @@
-import { useRevalidator } from 'react-router'
+import { useLocation, useNavigate } from 'react-router'
 import { saveLocale } from '@/features/account/session'
 import type { Locale } from '@/shared/api/types'
-import { localeStore, useI18n } from '@/shared/i18n/i18n'
+import { useI18n } from '@/shared/i18n/i18n'
+import { LOCALES, switchLocale } from '@/shared/i18n/paths'
 
-const LOCALES: Locale[] = ['fr', 'en']
-
-/** The language of the interface and of the data: the open page loads again in the other one. */
+/** The language of the interface and of the data: the same page opens at its address in the other one. */
 export function LanguageSwitch() {
   const { t, locale } = useI18n()
-  const revalidator = useRevalidator()
+  const location = useLocation()
+  const navigate = useNavigate()
 
   const choose = (next: Locale) => {
     if (next === locale) return
-    localeStore.set(next)
     saveLocale(next)
-    void revalidator.revalidate()
+    navigate(switchLocale(location.pathname, next) + location.search + location.hash, {
+      preventScrollReset: true,
+    })
   }
 
   return (

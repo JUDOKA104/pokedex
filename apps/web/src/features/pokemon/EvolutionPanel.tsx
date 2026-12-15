@@ -76,7 +76,7 @@ function EvolutionCard({
   current: boolean
   shiny: boolean
 }) {
-  const { t, locale } = useI18n()
+  const { t, locale, path } = useI18n()
   const pokedex = usePokedex()
   const picture = stillSprite(node.entry, shiny)
   // Two ways that read the same (Raichu by Thunder Stone, Alolan Raichu by Thunder Stone in Alola) show once.
@@ -91,7 +91,7 @@ function EvolutionCard({
 
   return (
     <Link
-      to={`/pokemon/${node.entry.slug}`}
+      to={path(`/pokemon/${node.entry.slug}`)}
       className="evolution-card"
       aria-current={current ? 'page' : undefined}
     >

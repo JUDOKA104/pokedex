@@ -12,7 +12,7 @@ import './team.css'
 /** A team someone shared: read only, with its weaknesses. */
 export function SharedTeamPage() {
   const shared = useLoaderData<SharedTeam | null>()
-  const { t, locale } = useI18n()
+  const { t, locale, path } = useI18n()
   const pokedex = usePokedex()
   const { shiny } = useStore(displayStore)
   const members = (shared?.members ?? [])
@@ -29,7 +29,7 @@ export function SharedTeamPage() {
         <div className="empty">
           <h1>{t.team.sharedTitle}</h1>
           <p>{t.team.sharedNotFound}</p>
-          <Link to="/" className="btn small">
+          <Link to={path('/')} className="btn small">
             {t.common.backHome}
           </Link>
         </div>

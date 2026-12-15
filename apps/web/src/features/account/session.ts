@@ -65,6 +65,31 @@ export function saveLocale(locale: Locale): void {
   })
 }
 
+/** The API signs the account in again after this change: the session keeps going. */
+export async function changeEmail(email: string, password: string): Promise<Account> {
+  const changed = await request<Account>('/api/account/email', {
+    method: 'PUT',
+    body: { email, password },
+  })
+  setAccount(changed)
+
+  return changed
+}
+
+/** Signs out the other browsers of the account; this one stays signed in. */
+export function changePassword(currentPassword: string, newPassword: string): Promise<void> {
+  return request<void>('/api/account/password', {
+    method: 'PUT',
+    body: { currentPassword, newPassword },
+  })
+}
+
+/** Deletes the account and its teams, then ends the session. */
+export async function deleteAccount(password: string): Promise<void> {
+  await request<void>('/api/account', { method: 'DELETE', body: { password } })
+  setAccount(null)
+}
+
 /** The API answered 401: the session ended (signed out elsewhere, password changed). */
 export function sessionExpired(): void {
   setAccount(null)

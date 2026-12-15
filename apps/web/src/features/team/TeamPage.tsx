@@ -1,5 +1,5 @@
 import { SignInIcon, TrashIcon } from '@phosphor-icons/react'
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router'
 import { useAccount } from '@/features/account/session'
 import { displayStore } from '@/features/pokedex/display'
@@ -9,8 +9,10 @@ import { errorMessage } from '@/shared/api/errorMessage'
 import { useI18n } from '@/shared/i18n/i18n'
 import { useStore } from '@/shared/lib/store'
 import { showToast } from '@/shared/toast/toasts'
+import { Dialog } from '@/shared/ui/Dialog'
 import { CoveragePanel } from './CoveragePanel'
 import { SharePanel } from './SharePanel'
+import { ShowdownPanel } from './ShowdownPanel'
 import { TeamName } from './TeamName'
 import { TeamSlots } from './TeamSlots'
 import { TeamTabs } from './TeamTabs'
@@ -19,7 +21,7 @@ import { useTeam } from './useTeam'
 import './team.css'
 
 export function TeamPage() {
-  const { t } = useI18n()
+  const { t, path } = useI18n()
   const account = useAccount()
   const state = useTeamState()
   const pokedex = usePokedex()
@@ -34,12 +36,18 @@ export function TeamPage() {
   }, [team.name])
 
   const fail = (error: unknown) => showToast({ message: errorMessage(error, t), tone: 'warning' })
+  const [deleting, setDeleting] = useState<{ id: string; name: string } | null>(null)
+  const [busy, setBusy] = useState(false)
   const confirmDelete = () => {
-    if (team.id && window.confirm(t.team.deleteConfirm(team.name))) {
-      deleteTeam(team.id)
-        .then(() => showToast({ message: t.team.deleted(team.name) }))
-        .catch(fail)
-    }
+    if (!deleting) return
+    setBusy(true)
+    deleteTeam(deleting.id)
+      .then(() => showToast({ message: t.team.deleted(deleting.name) }))
+      .catch(fail)
+      .finally(() => {
+        setBusy(false)
+        setDeleting(null)
+      })
   }
 
   return (
@@ -65,13 +73,20 @@ export function TeamPage() {
             </button>
           )}
           {account && team.saved && (
-            <button type="button" className="btn small danger" onClick={confirmDelete}>
+            <button
+              type="button"
+              className="btn small danger"
+              onClick={() => team.id && setDeleting({ id: team.id, name: team.name })}
+            >
               <TrashIcon size={18} weight="duotone" aria-hidden />
               {t.team.delete}
             </button>
           )}
           {!account && (
-            <Link to="/login?next=/team" className="btn small solid">
+            <Link
+              to={`${path('/login')}?next=${encodeURIComponent(path('/team'))}`}
+              className="btn small solid"
+            >
               <SignInIcon size={18} weight="bold" aria-hidden />
               {t.team.signInCta}
             </Link>
@@ -82,8 +97,30 @@ export function TeamPage() {
       <TeamSlots members={members} shiny={shiny} onRemove={remove} />
       <div className="columns">
         <CoveragePanel members={members} />
-        {account && team.saved && <SharePanel team={team} />}
+        <div className="team-side">
+          {account && team.saved && <SharePanel team={team} />}
+          <ShowdownPanel members={members} />
+        </div>
       </div>
+      <Dialog
+        open={deleting !== null}
+        title={deleting ? t.team.deleteTitle(deleting.name) : ''}
+        onClose={() => setDeleting(null)}
+        busy={busy}
+        actions={
+          <button
+            type="button"
+            className="btn small destructive"
+            disabled={busy}
+            onClick={confirmDelete}
+          >
+            {busy && <span className="spinner" aria-hidden />}
+            {t.team.delete}
+          </button>
+        }
+      >
+        <p>{t.team.deleteText}</p>
+      </Dialog>
     </div>
   )
 }

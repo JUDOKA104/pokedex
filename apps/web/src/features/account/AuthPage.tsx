@@ -16,11 +16,11 @@ interface Props {
 }
 
 export function AuthPage({ mode }: Props) {
-  const { t, locale } = useI18n()
+  const { t, locale, path } = useI18n()
   const account = useAccount()
   const navigate = useNavigate()
   const [params] = useSearchParams()
-  const next = safeNext(params.get('next'))
+  const next = safeNext(params.get('next'), path('/'))
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [remember, setRemember] = useState(true)
@@ -71,7 +71,7 @@ export function AuthPage({ mode }: Props) {
   const emailError = message(local.email) ?? fieldError(error, 'email', t)
   const passwordError = message(local.password) ?? fieldError(error, 'password', t)
   const formError = error !== null && !emailError && !passwordError ? errorMessage(error, t) : null
-  const other = signingUp ? '/login' : '/register'
+  const other = path(signingUp ? '/login' : '/register')
   const otherLink = params.has('next') ? `${other}?next=${encodeURIComponent(next)}` : other
 
   return (
@@ -136,7 +136,11 @@ export function AuthPage({ mode }: Props) {
             {signingUp ? t.nav.signIn : t.nav.signUp}
           </Link>
         </p>
-        {signingUp && <p className="auth-privacy">{t.auth.privacy}</p>}
+        {signingUp && (
+          <p className="auth-privacy">
+            {t.auth.privacy} <Link to={path('/privacy')}>{t.legal.privacyLink}</Link>
+          </p>
+        )}
       </form>
     </div>
   )

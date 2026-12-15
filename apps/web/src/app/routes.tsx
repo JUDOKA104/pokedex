@@ -1,6 +1,8 @@
-import { data, type RouteObject } from 'react-router'
+import { data, redirect, type LoaderFunctionArgs, type RouteObject } from 'react-router'
+import { AccountPage } from '@/features/account/AccountPage'
 import { AuthPage } from '@/features/account/AuthPage'
 import { loadSession } from '@/features/account/session'
+import { LegalPage } from '@/features/legal/LegalPage'
 import { PokedexPage } from '@/features/pokedex/list/PokedexPage'
 import { loadPokedex } from '@/features/pokedex/pokedex'
 import { pokemonLoader } from '@/features/pokemon/loader'
@@ -8,6 +10,9 @@ import { PokemonPage } from '@/features/pokemon/PokemonPage'
 import { SharedTeamPage } from '@/features/team/SharedTeamPage'
 import { sharedTeamLoader } from '@/features/team/sharedTeamLoader'
 import { TeamPage } from '@/features/team/TeamPage'
+import type { Locale } from '@/shared/api/types'
+import { localeStore } from '@/shared/i18n/i18n'
+import { LOCALES, localize } from '@/shared/i18n/paths'
 import { BootScreen } from './layout/BootScreen'
 import { Layout } from './layout/Layout'
 import { RouteError } from './layout/RouteError'
@@ -16,6 +21,39 @@ import { RouteError } from './layout/RouteError'
 async function rootLoader(): Promise<null> {
   await Promise.all([loadPokedex(), loadSession()])
   return null
+}
+
+/**
+ * An address without its language (an old link, a share link) opens in the visitor's language.
+ * Only the path of this site is kept: the redirect cannot lead elsewhere.
+ */
+function toPreferredLocale({ request }: LoaderFunctionArgs): Response {
+  const { pathname, search } = new URL(request.url)
+  return redirect(localize(pathname === '/' ? '/' : pathname, localeStore.get()) + search)
+}
+
+function pages(locale: Locale): RouteObject[] {
+  return [
+    { index: true, Component: PokedexPage },
+    {
+      path: 'pokemon/:slug',
+      loader: (args) => pokemonLoader(args, locale),
+      Component: PokemonPage,
+    },
+    { path: 'team', Component: TeamPage },
+    { path: 'team/shared/:token', loader: sharedTeamLoader, Component: SharedTeamPage },
+    { path: 'login', element: <AuthPage key="signIn" mode="signIn" /> },
+    { path: 'register', element: <AuthPage key="signUp" mode="signUp" /> },
+    { path: 'account', Component: AccountPage },
+    { path: 'legal', element: <LegalPage key="notice" page="notice" /> },
+    { path: 'privacy', element: <LegalPage key="privacy" page="privacy" /> },
+    {
+      path: '*',
+      loader: () => {
+        throw data('Not found', { status: 404 })
+      },
+    },
+  ]
 }
 
 export const routes: RouteObject[] = [
@@ -27,23 +65,18 @@ export const routes: RouteObject[] = [
     Component: Layout,
     ErrorBoundary: RouteError,
     children: [
-      {
+      { index: true, loader: toPreferredLocale },
+      ...LOCALES.map((locale): RouteObject => ({
+        path: locale,
+        // The address decides the language: the interface follows it before the page shows.
+        loader: () => {
+          localeStore.set(locale)
+          return null
+        },
         ErrorBoundary: RouteError,
-        children: [
-          { index: true, Component: PokedexPage },
-          { path: 'pokemon/:slug', loader: pokemonLoader, Component: PokemonPage },
-          { path: 'team', Component: TeamPage },
-          { path: 'team/shared/:token', loader: sharedTeamLoader, Component: SharedTeamPage },
-          { path: 'login', element: <AuthPage key="signIn" mode="signIn" /> },
-          { path: 'register', element: <AuthPage key="signUp" mode="signUp" /> },
-          {
-            path: '*',
-            loader: () => {
-              throw data('Not found', { status: 404 })
-            },
-          },
-        ],
-      },
+        children: pages(locale),
+      })),
+      { path: '*', loader: toPreferredLocale },
     ],
   },
 ]

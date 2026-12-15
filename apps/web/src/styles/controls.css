@@ -49,6 +49,17 @@
   color: #ffb3ab;
 }
 
+/* The one button that destroys something for good: only inside a dialog that asked first. */
+.btn.destructive {
+  background: #d93b30;
+  border-color: #d93b30;
+  color: #fff;
+}
+
+.btn.destructive:hover {
+  background: #e84a3f;
+}
+
 .btn.small {
   height: 44px;
   padding: 0 16px;

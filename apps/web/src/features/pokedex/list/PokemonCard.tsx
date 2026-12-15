@@ -34,7 +34,7 @@ export const PokemonCard = memo(function PokemonCard({
   onMenu,
   onIntent,
 }: Props) {
-  const { t, locale } = useI18n()
+  const { t, locale, path } = useI18n()
   const [hovered, setHovered] = useState(false)
   const name = entry.names[locale]
   const still = stillSprite(entry, shiny)
@@ -56,7 +56,7 @@ export const PokemonCard = memo(function PokemonCard({
   return (
     <li className="card-cell">
       <Link
-        to={`/pokemon/${entry.slug}`}
+        to={path(`/pokemon/${entry.slug}`)}
         className="card"
         style={{ '--c': typeColor(entry.types[0]) } as CSSProperties}
         onContextMenu={openMenu}
