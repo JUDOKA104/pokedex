@@ -16,7 +16,7 @@ use Symfony\Component\Console\Style\SymfonyStyle;
     name: 'pokeapi:import',
     description: 'Imports the Pokédex from PokéAPI, or updates it',
     help: <<<'HELP'
-        Copies every species from PokéAPI, with its forms (Mega, Gigantamax, regional…), French texts,
+        Copies every species from PokéAPI, with its forms (Mega, Gigantamax, regional…), French and English texts,
         types, abilities, moves, evolutions, images and cries. Running it again updates the data in place.
 
           <info>php %command.full_name%</info>             every species
