@@ -1,0 +1,41 @@
+name: Set up the API
+description: Installs PHP, restores or installs the Composer dependencies, and restores the caches of the quality tools.
+
+inputs:
+  php-version:
+    description: PHP version to install.
+    default: '8.5'
+
+runs:
+  using: composite
+  steps:
+    - name: Set up PHP
+      uses: shivammathur/setup-php@v2
+      with:
+        php-version: ${{ inputs.php-version }}
+        extensions: intl, pdo_pgsql
+        coverage: none
+
+    # The whole vendor/ folder is cached: on a hit, Composer does not run at all.
+    - name: Restore the dependencies
+      id: vendor
+      uses: actions/cache@v5
+      with:
+        path: apps/api/vendor
+        key: api-vendor-${{ runner.os }}-php${{ inputs.php-version }}-${{ hashFiles('apps/api/composer.lock') }}
+
+    - name: Install the dependencies
+      if: steps.vendor.outputs.cache-hit != 'true'
+      shell: bash
+      working-directory: apps/api
+      run: composer install --no-interaction --no-progress --prefer-dist --no-scripts
+
+    # PHP-CS-Fixer and PHPStan only re-check the files that changed since the last run.
+    - name: Restore the quality tools caches
+      uses: actions/cache@v5
+      with:
+        path: |
+          apps/api/.php-cs-fixer.cache
+          apps/api/var/cache/phpstan
+        key: api-tools-${{ runner.os }}-${{ github.sha }}
+        restore-keys: api-tools-${{ runner.os }}-
