@@ -48,6 +48,13 @@ final class AppRoleCommandTest extends KernelTestCase
         foreach (AppRoleCommand::WRITTEN_TABLES as $table) {
             self::assertTrue($this->can('INSERT', $table) && $this->can('UPDATE', $table) && $this->can('DELETE', $table), $table);
         }
+        foreach (AppRoleCommand::APPENDED_COLUMNS as $table => $columns) {
+            foreach ($columns as $column) {
+                self::assertTrue($this->canFill($table, $column), $column);
+            }
+            self::assertFalse($this->canFill($table, 'id') || $this->canFill($table, 'created_at'), 'the database numbers and dates each row');
+            self::assertFalse($this->can('UPDATE', $table) || $this->can('DELETE', $table) || $this->can('TRUNCATE', $table), $table);
+        }
         self::assertFalse($this->connection->fetchOne("SELECT has_schema_privilege(?, 'public', 'CREATE')", [AppRoleCommand::ROLE]));
     }
 
@@ -71,6 +78,11 @@ final class AppRoleCommandTest extends KernelTestCase
         $this->connection = self::getContainer()->get(Connection::class);
 
         return $command;
+    }
+
+    private function canFill(string $table, string $column): bool
+    {
+        return true === $this->connection->fetchOne("SELECT has_column_privilege(?, ?, ?, 'INSERT')", [AppRoleCommand::ROLE, $table, $column]);
     }
 
     private function can(string $privilege, string $table): bool

@@ -53,11 +53,12 @@ final readonly class TeamQuery
 
     /**
      * A shared team, for anyone with its link: without its owner, nor the token, which the link already holds.
+     * The teams of a suspended account are hidden.
      */
     public function shared(string $token): ?string
     {
         $json = $this->connection->fetchOne(
-            "SELECT json_build_object('name', t.name, 'members', coalesce((SELECT json_agg(m.pokemon_id ORDER BY m.position) FROM team_member m WHERE m.team_id = t.id), '[]'), 'updatedAt', t.updated_at) FROM team t WHERE t.share_token = ?",
+            "SELECT json_build_object('name', t.name, 'members', coalesce((SELECT json_agg(m.pokemon_id ORDER BY m.position) FROM team_member m WHERE m.team_id = t.id), '[]'), 'updatedAt', t.updated_at) FROM team t JOIN app_user u ON u.id = t.owner_id WHERE t.share_token = ? AND u.suspended_at IS NULL",
             [$token],
         );
 

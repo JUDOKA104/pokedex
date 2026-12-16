@@ -13,6 +13,7 @@ use App\Repository\UserRepository;
 use App\Security\RememberedBrowsers;
 use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
 use Doctrine\ORM\EntityManagerInterface;
+use SensitiveParameter;
 use Symfony\Component\DependencyInjection\Attribute\Target;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 use Symfony\Component\RateLimiter\RateLimiterFactoryInterface;
@@ -75,6 +76,16 @@ final readonly class AccountManager
     }
 
     /**
+     * Ends every session and remembered browser of the account, this one included.
+     */
+    public function signOutEverywhere(User $user): void
+    {
+        $user->signOutEverywhere();
+        $this->entityManager->flush();
+        $this->rememberedBrowsers->forget($user->email);
+    }
+
+    /**
      * Deletes the account and, with it, its teams and its remembered browsers.
      */
     public function delete(User $user, string $password): void
@@ -85,7 +96,10 @@ final readonly class AccountManager
         $this->entityManager->flush();
     }
 
-    private function confirmPassword(User $user, string $password): void
+    /**
+     * Counted by account, right or wrong: the password cannot be tried in a loop from a session.
+     */
+    public function confirmPassword(User $user, #[SensitiveParameter] string $password): void
     {
         self::consume($this->accountLimiter, (string) $user->id);
         if (!$this->hasher->isPasswordValid($user, $password)) {

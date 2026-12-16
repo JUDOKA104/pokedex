@@ -73,6 +73,18 @@ final readonly class AccountController
         return new Response(status: Response::HTTP_NO_CONTENT);
     }
 
+    /**
+     * Every session and remembered browser of the account ends, this one included: a lost phone, a
+     * computer left signed in somewhere.
+     */
+    #[Route('/sign-out-everywhere', name: 'sign_out_everywhere', methods: ['POST'])]
+    public function signOutEverywhere(#[CurrentUser] User $user): Response
+    {
+        $this->accounts->signOutEverywhere($user);
+
+        return $this->security->logout(false) ?? new Response(status: Response::HTTP_NO_CONTENT);
+    }
+
     #[Route('', name: 'delete', methods: ['DELETE'])]
     public function delete(#[CurrentUser] User $user, #[MapRequestPayload(acceptFormat: 'json')] PasswordConfirmation $confirmation): Response
     {
