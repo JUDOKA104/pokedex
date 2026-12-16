@@ -1,6 +1,6 @@
 # Pokédex
 
-Un Pokédex complet, en français et en anglais : tous les Pokémon importés depuis [PokéAPI](https://pokeapi.co), une fiche par Pokémon, et des comptes pour composer, enregistrer et partager des équipes de six, protégés au besoin par une double authentification. Une page d'administration suit les comptes et les équipes partagées.
+Un Pokédex complet, en français et en anglais : tous les Pokémon importés depuis [PokéAPI](https://pokeapi.co), une fiche par Pokémon, et des comptes pour composer, enregistrer et partager des équipes de six, protégés au besoin par une double authentification. Un comparateur met jusqu'à quatre Pokémon côte à côte, trois modes de rencontre (Pokémon sauvage, duel d'équipes, rencontre de dresseurs par QR code) jouent avec ces données, et l'application installée reste consultable hors ligne. Une page d'administration suit les comptes et les équipes partagées.
 
 Projet fil rouge de la formation « Révisions JavaScript, PHP, Git et Docker » (IPSSI, décembre 2026), poussé plus loin que le sujet de départ.
 
