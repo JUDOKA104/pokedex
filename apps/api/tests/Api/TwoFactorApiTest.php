@@ -153,7 +153,9 @@ final class TwoFactorApiTest extends ApiTestCase
         $this->register();
         $former = $this->enable()[0];
 
-        $new = self::at($this->request('POST', '/api/account/two-factor/backup-codes', ['password' => self::PASSWORD]), 'backupCodes');
+        self::assertProblem(422, 'invalid_two_factor_code', $this->request('POST', '/api/account/two-factor/backup-codes', ['password' => self::PASSWORD, 'code' => '000000']));
+        self::assertProblem(422, 'invalid_input', $this->request('POST', '/api/account/two-factor/backup-codes', ['password' => self::PASSWORD]));
+        $new = self::at($this->request('POST', '/api/account/two-factor/backup-codes', ['password' => self::PASSWORD, 'code' => $this->code(1)]), 'backupCodes');
         self::assertIsList($new);
         self::assertNotContains($former, $new);
         $this->signOut();
@@ -161,15 +163,23 @@ final class TwoFactorApiTest extends ApiTestCase
         self::assertProblem(401, 'invalid_two_factor_code', $this->login(\is_string($former) ? $former : ''));
     }
 
-    public function testTurningItOffTakesThePassword(): void
+    public function testTurningItOffTakesThePasswordAndACode(): void
     {
         $this->register();
-        $this->enable();
+        $codes = $this->enable();
+        $first = $this->switchTo([]);
+        $this->login($this->code(1));
+        self::assertResponseIsSuccessful();
+        $other = $this->switchTo($first);
 
-        self::assertProblem(403, 'wrong_password', $this->request('DELETE', '/api/account/two-factor', ['password' => 'wrong password']));
-        self::assertFalse(self::at($this->request('DELETE', '/api/account/two-factor', ['password' => self::PASSWORD]), 'twoFactor'));
-        $this->signOut();
+        self::assertProblem(403, 'wrong_password', $this->request('DELETE', '/api/account/two-factor', ['password' => 'wrong password', 'code' => $this->code(2)]));
+        self::assertProblem(422, 'invalid_two_factor_code', $this->request('DELETE', '/api/account/two-factor', ['password' => self::PASSWORD, 'code' => '000000']));
+        // A backup code does as well as the app: the phone may be the thing lost.
+        self::assertFalse(self::at($this->request('DELETE', '/api/account/two-factor', ['password' => self::PASSWORD, 'code' => \is_string($codes[0]) ? $codes[0] : '']), 'twoFactor'));
 
+        self::assertSame('sacha@example.com', $this->signedInEmail(), 'this browser stays signed in');
+        $this->switchTo($other);
+        self::assertNull($this->signedInEmail(), 'the other browsers are signed out');
         $this->signIn();
     }
 

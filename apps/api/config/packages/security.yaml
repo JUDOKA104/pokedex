@@ -51,8 +51,9 @@ security:
                 path: auth_logout
             entry_point: App\Security\JsonAuthenticationHandler
 
+    # The administration is guarded by AdminOnlyListener, which answers 404 rather than 401 or 403, and by
+    # its controller.
     access_control:
-        - { path: ^/api/admin(/|$), roles: ROLE_ADMIN }
         - { path: ^/api/(account|teams)(/|$), roles: IS_AUTHENTICATED }
 
 when@prod:

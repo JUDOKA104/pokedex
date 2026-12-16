@@ -15,6 +15,7 @@ use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
 use Doctrine\ORM\EntityManagerInterface;
 use SensitiveParameter;
 use Symfony\Component\DependencyInjection\Attribute\Target;
+use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 use Symfony\Component\RateLimiter\RateLimiterFactoryInterface;
 
@@ -30,7 +31,10 @@ final readonly class AccountManager
         private UserPasswordHasherInterface $hasher,
         #[Target('account')]
         private RateLimiterFactoryInterface $accountLimiter,
+        #[Target('registration')]
+        private RateLimiterFactoryInterface $registrationLimiter,
         private RememberedBrowsers $rememberedBrowsers,
+        private RequestStack $requests,
     ) {
     }
 
@@ -49,7 +53,9 @@ final readonly class AccountManager
     }
 
     /**
-     * The remembered browsers of the account are signed out (they are kept under the former email).
+     * The remembered browsers of the account are signed out (they are kept under the former email). Like an
+     * account created, a new address tells whether it already has an account: both are counted by IP address,
+     * under the same limit, so that accounts made for the purpose do not multiply the questions.
      */
     public function changeEmail(User $user, EmailChange $change): void
     {
@@ -57,6 +63,7 @@ final readonly class AccountManager
         if (User::normalizeEmail($change->email) === $user->email) {
             return;
         }
+        self::consume($this->registrationLimiter, (string) $this->requests->getMainRequest()?->getClientIp());
         $this->assertEmailIsFree($change->email);
         $formerEmail = $user->email;
         $user->changeEmail($change->email);

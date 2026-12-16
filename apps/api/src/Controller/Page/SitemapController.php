@@ -17,7 +17,7 @@ use Symfony\Component\Routing\Attribute\Route;
 final readonly class SitemapController
 {
     /** The public pages besides the Pokémon pages, without their language. */
-    private const array PAGES = ['', '/legal', '/privacy'];
+    private const array PAGES = ['', '/compare', '/encounter', '/encounter/wild', '/legal', '/privacy'];
 
     public function __construct(
         private PageQuery $query,

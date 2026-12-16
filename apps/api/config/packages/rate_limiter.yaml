@@ -2,7 +2,7 @@
 # Limits on what an attacker could repeat. Sign-in attempts are limited by the firewall (security.yaml).
 rate_limiter:
     limiters:
-        # Accounts created, by IP address.
+        # Accounts created and emails changed, by IP address: each tells whether an address has an account.
         registration:
             policy: sliding_window
             limit: 5

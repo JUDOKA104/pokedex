@@ -12,6 +12,7 @@ use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\EventDispatcher\Attribute\AsEventListener;
 use Symfony\Component\HttpKernel\Event\ExceptionEvent;
 use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
+use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Symfony\Component\HttpKernel\KernelEvents;
 use Symfony\Component\Validator\ConstraintViolationInterface;
 use Symfony\Component\Validator\Exception\ValidationFailedException;
@@ -48,6 +49,11 @@ final readonly class ApiExceptionListener
         }
 
         $status = $exception->getStatusCode();
+        // A method the administration does not take would tell that its address exists.
+        if (405 === $status && AdminOnlyListener::isAdministration($event->getRequest()->getPathInfo())) {
+            $exception = new NotFoundHttpException();
+            $status = 404;
+        }
         $violations = $exception->getPrevious() instanceof ValidationFailedException ? $exception->getPrevious()->getViolations() : [];
         $extra = [];
         foreach ($violations as $violation) {
@@ -61,7 +67,9 @@ final readonly class ApiExceptionListener
                 [] !== $extra => 'invalid_input',
                 default => self::code($status),
             },
-            $status < 500 || $this->debug ? $exception->getMessage() : null,
+            // The message of the app, written for the visitor. That of Symfony tells of the inside (a route
+            // and the Host asked, a role): shown for an unexpected error in debug only.
+            $exception instanceof ApiException || [] !== $extra || ($status >= 500 && $this->debug) ? $exception->getMessage() : null,
             $extra,
             $exception->getHeaders(),
         ));

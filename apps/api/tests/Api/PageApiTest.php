@@ -47,9 +47,16 @@ final class PageApiTest extends ApiTestCase
         self::assertStringContainsString('<title>Page introuvable · Pokédex</title>', $this->page('/fr/nowhere'));
     }
 
+    public function testTheAdministrationIsAnUnknownPage(): void
+    {
+        // The same page as an address that leads nowhere: the web app shows it to administrators once loaded.
+        self::assertSame(str_replace('/fr/nowhere', '/fr/admin', $this->page('/fr/nowhere')), $this->page('/fr/admin'));
+        self::assertResponseStatusCodeSame(404);
+    }
+
     public function testPrivatePagesAndAddressesWithoutLanguageAreNotListed(): void
     {
-        foreach (['/fr/account', '/en/team', '/fr/login', '/fr/team/shared/abcdefghijklmnopqrstuv', '/', '/pokemon/bulbasaur'] as $path) {
+        foreach (['/fr/account', '/en/team', '/fr/login', '/fr/encounter/duel', '/en/encounter/meet', '/fr/team/shared/abcdefghijklmnopqrstuv', '/', '/pokemon/bulbasaur'] as $path) {
             $html = $this->page($path);
 
             self::assertResponseStatusCodeSame(200, $path);
@@ -64,6 +71,8 @@ final class PageApiTest extends ApiTestCase
         $html = $this->page('/fr/legal');
 
         self::assertStringContainsString('<title>Mentions légales · Pokédex</title>', $html);
+        self::assertStringContainsString('<title>Comparer des Pokémon · Pokédex</title>', $this->page('/fr/compare?ids=6,9'));
+        self::assertStringContainsString('<title>Wild Pokémon · Pokédex</title>', $this->page('/en/encounter/wild'));
         self::assertStringContainsString('content="Le Pokédex national', $html);
         // The policy of the pages, which allows their own scripts: not the one of the API.
         self::assertResponseHeaderSame('Content-Security-Policy', "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: https://raw.githubusercontent.com; media-src 'self' https://raw.githubusercontent.com; font-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'");
@@ -114,7 +123,9 @@ final class PageApiTest extends ApiTestCase
         self::assertNotFalse(simplexml_load_string($xml));
         self::assertStringContainsString('<loc>http://localhost/fr/pokemon/venusaur-mega</loc>', $xml);
         self::assertStringContainsString('<xhtml:link rel="alternate" hreflang="en" href="http://localhost/en/legal"/>', $xml);
+        self::assertStringContainsString('<loc>http://localhost/en/encounter/wild</loc>', $xml);
         self::assertStringNotContainsString('/account', $xml);
+        self::assertStringNotContainsString('/encounter/meet', $xml);
     }
 
     private function page(string $path): string
