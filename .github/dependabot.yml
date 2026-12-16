@@ -1,6 +1,9 @@
 # The actions and the base images are pinned to an exact version (a commit, a digest): what ran yesterday runs
 # today, and a hijacked tag cannot slip other code into the build. Dependabot proposes the updates, security
 # fixes first, as pull requests that go through the CI like any other.
+#
+# A new version of a runtime (Node, PHP, PostgreSQL) is chosen by hand, with the versions of the CI, the
+# documentation and the data: Dependabot only brings the new builds of the versions in use (their digest).
 version: 2
 
 updates:
@@ -21,6 +24,13 @@ updates:
     groups:
       images:
         patterns: ['*']
+    ignore:
+      # Node: the LTS of .nvmrc. A new major may be an odd one, never LTS (25 had ended by its proposal).
+      - dependency-name: node
+        update-types: ['version-update:semver-major']
+      # PHP: the version the API is tested with (.github/actions/setup-api).
+      - dependency-name: php
+        update-types: ['version-update:semver-major', 'version-update:semver-minor']
     commit-message:
       prefix: build(docker)
 
@@ -28,6 +38,12 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    ignore:
+      # A new major of PostgreSQL does not read the data of the previous one: it needs a dump and a restore.
+      - dependency-name: postgres
+        update-types: ['version-update:semver-major']
+      # The image of this repository, published by hand (docs/architecture.md, « Publier l'image »).
+      - dependency-name: judoka104/pokedex
     commit-message:
       prefix: build(docker)
 
