@@ -89,6 +89,8 @@
 }
 
 .moves-scroll {
+  /* Holds its hidden texts for screen readers: they would widen the page. */
+  position: relative;
   overflow-x: auto;
   margin-inline: -4px;
 }
@@ -121,6 +123,7 @@
   display: inline-flex;
   align-items: center;
   gap: 4px;
+  min-width: 32px;
   height: 32px;
   padding: 0;
   border: 0;
@@ -159,6 +162,7 @@
   display: inline-flex;
   align-items: center;
   gap: 8px;
+  min-height: 32px;
   padding: 0;
   border: 0;
   background: none;
@@ -185,7 +189,7 @@
   border-radius: 6px;
   background: color-mix(in srgb, var(--gold) 18%, transparent);
   color: var(--gold);
-  font-size: 10.5px;
+  font-size: 11px;
   font-weight: 700;
   letter-spacing: 0.04em;
 }
@@ -213,4 +217,206 @@
 
 .moves-more span {
   margin-right: auto;
+}
+
+/* A phone: the controls take the whole width, and the moves are a list rather than a table. */
+.moves-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--line);
+}
+
+.moves-list li {
+  border-bottom: 1px solid var(--line);
+}
+
+.move-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  width: 100%;
+  padding: 12px 2px;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+}
+
+.move-level {
+  flex: none;
+  display: grid;
+  justify-items: center;
+  width: 40px;
+  padding-top: 2px;
+  font-size: 15px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.move-label {
+  color: var(--ink3);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.move-main {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 8px;
+}
+
+.move-name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+  font-size: 15.5px;
+  font-weight: 600;
+  overflow-wrap: break-word;
+}
+
+.move-kind {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+  color: var(--ink2);
+  font-size: 13.5px;
+}
+
+.move-category {
+  white-space: nowrap;
+}
+
+.move-figures {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 22px;
+}
+
+.move-figure {
+  display: grid;
+  gap: 2px;
+  /* "100 %" at most: the figures line up from one move to the next. */
+  min-width: 3.4em;
+  white-space: nowrap;
+  font-size: 14.5px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.move-row .chevron {
+  flex: none;
+  margin-top: 4px;
+  color: var(--ink3);
+  transition: transform 0.2s var(--ease);
+}
+
+.moves-list .open .chevron {
+  transform: rotate(180deg);
+}
+
+.move-effect {
+  margin: -4px 0 0;
+  padding: 0 2px 14px 54px;
+  color: var(--ink2);
+  font-size: 14px;
+  line-height: 1.55;
+}
+
+.move-effect .badge {
+  margin-left: 8px;
+}
+
+.moves-sort {
+  display: flex;
+  gap: 8px;
+}
+
+@media (max-width: 640px) {
+  /* Up to five ways of learning: on as many rows as they need, each whole. */
+  .moves .seg {
+    display: flex;
+    width: 100%;
+    border-radius: 14px;
+  }
+
+  /* Two by two, never one alone on its row: with an odd number, the first (by level) takes a whole row. */
+  .moves .moves-methods {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .moves .moves-methods button {
+    justify-content: center;
+  }
+
+  .moves-methods:is([data-count='3'], [data-count='5']) button:first-child {
+    grid-column: span 2;
+  }
+
+  /* How many are shown on its own row, the two ways to see more side by side below. */
+  .moves-more {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .moves-more span {
+    grid-column: 1 / -1;
+    margin-right: 0;
+  }
+
+  .moves-more button {
+    min-height: 40px;
+  }
+
+  .moves .seg button {
+    flex: 1 1 auto;
+    padding: 0 10px;
+    border-radius: 11px;
+    white-space: nowrap;
+  }
+
+  /* Four choices on one row: the dots say the category well enough beside a short label. */
+  .moves-categories button {
+    font-size: 12.5px;
+  }
+
+  .moves-filters {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .moves-filters .select,
+  .moves-filters .select select {
+    width: 100%;
+    min-width: 0;
+  }
+
+  .moves-sort .select {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .moves-sort .icon-btn {
+    flex: none;
+  }
+}
+
+/* The level column is shorter without the list: the effect lines up with the name. */
+.moves-list:not(:has(.move-level)) .move-effect {
+  padding-left: 2px;
+}
+
+/* A small phone: the four categories on two rows, whole, rather than squeezed on one. */
+@media (max-width: 400px) {
+  .moves .moves-categories {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }

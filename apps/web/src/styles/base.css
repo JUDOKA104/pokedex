@@ -17,8 +17,28 @@ body {
   background: var(--bg);
   color: var(--ink);
   font: 16px/1.55 var(--ui);
+  /* No contextual forms: Inter would draw the x of "g2x5" in an email as a multiplication sign. */
+  font-feature-settings: 'calt' 0;
   overflow-x: clip;
   -webkit-font-smoothing: antialiased;
+}
+
+/* The page at least as tall as the screen: on a short page the footer stays at the bottom. */
+#root {
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+}
+
+#root > main {
+  flex: 1 0 auto;
+}
+
+/* A title on two lines splits into two lines of a size, not one word alone. */
+h1,
+h2,
+h3 {
+  text-wrap: balance;
 }
 
 img {
@@ -69,6 +89,12 @@ h3 {
 
 .muted {
   color: var(--ink3);
+}
+
+/* The pages of a tool (comparator, encounters, administration): wider as the screen grows, short of the
+   full width that the lists take. */
+:root {
+  --tool-width: clamp(1120px, 72vw, 1640px);
 }
 
 .container {

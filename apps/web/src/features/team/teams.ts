@@ -1,5 +1,10 @@
 import { useSyncExternalStore } from 'react'
-import { getAccount, sessionExpired, subscribeSession } from '@/features/account/session'
+import {
+  getAccount,
+  isSessionKnown,
+  sessionExpired,
+  subscribeSession,
+} from '@/features/account/session'
 import { ApiError, request } from '@/shared/api/client'
 import type { Team } from '@/shared/api/types'
 import { getMessages, localePath } from '@/shared/i18n/i18n'
@@ -128,6 +133,11 @@ function enqueue<T>(job: () => Promise<T>): Promise<T> {
 
 /** Gives the active team these members, in this order, then saves it. */
 export function setMembers(members: number[]): Promise<void> {
+  // Offline from the start, the visitor may have an account: the team of this browser would go to it
+  // once the network is back. The team waits for the network, like every write.
+  if (!isSessionKnown()) {
+    return Promise.reject(new ApiError(0, 'network_error'))
+  }
   if (!state.signedIn) {
     update({ guest: members })
     return Promise.resolve()

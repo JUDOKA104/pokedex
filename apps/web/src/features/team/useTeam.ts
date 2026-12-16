@@ -1,8 +1,9 @@
 import { useCallback, useMemo } from 'react'
+import { isSessionKnown } from '@/features/account/session'
 import { displayStore, stillSprite } from '@/features/pokedex/display'
 import { usePokedex } from '@/features/pokedex/pokedex'
 import type { PokemonSummary } from '@/shared/api/types'
-import { useI18n } from '@/shared/i18n/i18n'
+import { getMessages, useI18n } from '@/shared/i18n/i18n'
 import { showToast } from '@/shared/toast/toasts'
 import {
   activeTeam,
@@ -39,6 +40,7 @@ export function useTeam(): TeamActions {
 
   const remove = useCallback(
     (entry: PokemonSummary) => {
+      if (waitsForNetwork()) return
       const members = activeTeam(getTeamState()).members
       save(members.filter((id) => id !== entry.id))
       showToast({ message: t.team.removed(entry.names[locale]), image: picture(entry) })
@@ -48,6 +50,7 @@ export function useTeam(): TeamActions {
 
   const toggle = useCallback(
     (entry: PokemonSummary) => {
+      if (waitsForNetwork()) return
       const members = activeTeam(getTeamState()).members
       const name = entry.names[locale]
       if (members.includes(entry.id)) {
@@ -90,4 +93,13 @@ export function useTeam(): TeamActions {
 
 function picture(entry: PokemonSummary): string | null {
   return stillSprite(entry, displayStore.get().shiny)
+}
+
+/** Offline from the start of the visit, the team waits for the network: the visitor is told so. */
+function waitsForNetwork(): boolean {
+  if (isSessionKnown()) {
+    return false
+  }
+  showToast({ message: getMessages().offline.teamWaits, tone: 'warning' })
+  return true
 }

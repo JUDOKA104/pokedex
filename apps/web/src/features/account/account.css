@@ -116,8 +116,11 @@
   gap: 16px;
 }
 
+/* Lines that stay readable on a wide screen. */
 .account-data p,
+.account-security p,
 .account-danger p {
+  max-width: 75ch;
   margin: 0;
   color: var(--ink2);
   line-height: 1.55;
@@ -170,14 +173,6 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 16px 20px;
-}
-
-.qr-code {
-  flex: none;
-  width: 176px;
-  aspect-ratio: 1;
-  border-radius: 12px;
-  background: #fff;
 }
 
 .two-factor-key {
@@ -242,15 +237,4 @@
   .account-submit .btn {
     width: 100%;
   }
-}
-
-.qr-code.failed {
-  display: grid;
-  place-items: center;
-  margin: 0;
-  padding: 16px;
-  color: var(--ink2);
-  font-size: 14px;
-  text-align: center;
-  background: var(--s2);
 }

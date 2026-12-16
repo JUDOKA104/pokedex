@@ -48,7 +48,7 @@ export function AccountMenu() {
         to={onAuthPage ? path('/login') : `${path('/login')}?next=${encodeURIComponent(here)}`}
         className="btn small sign-in"
       >
-        <SignInIcon size={18} weight="bold" aria-hidden />
+        <SignInIcon size={20} weight="bold" aria-hidden />
         <span>{t.nav.signIn}</span>
       </Link>
     )
@@ -79,7 +79,10 @@ export function AccountMenu() {
       </button>
       {open && (
         <div className="account-menu" id="account-menu">
-          <p>{t.auth.signedInAs(account.email)}</p>
+          <p>
+            {t.auth.signedIn}
+            <span>{account.email}</span>
+          </p>
           <Link to={path('/account')} onClick={() => setOpen(false)}>
             <UserCircleIcon size={18} weight="duotone" aria-hidden />
             {t.nav.account}

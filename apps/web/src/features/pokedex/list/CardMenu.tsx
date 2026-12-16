@@ -1,4 +1,5 @@
 import {
+  ArrowsLeftRightIcon,
   ArrowSquareOutIcon,
   CheckIcon,
   LinkIcon,
@@ -8,9 +9,11 @@ import {
 } from '@phosphor-icons/react'
 import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react'
 import { useNavigate } from 'react-router'
+import { compareStore, toggleComparison } from '@/features/compare/compare'
 import { loadDetails } from '@/features/pokemon/details'
 import type { PokemonSummary } from '@/shared/api/types'
 import { useI18n } from '@/shared/i18n/i18n'
+import { useStore } from '@/shared/lib/store'
 import { playSound } from '@/shared/lib/sound'
 import { dexNumber } from '@/shared/lib/text'
 import { showToast } from '@/shared/toast/toasts'
@@ -34,14 +37,17 @@ export function CardMenu({ entry, x, y, shiny, inTeam, onToggleTeam, onClose }: 
   const [position, setPosition] = useState({ left: x, top: y })
   const page = path(`/pokemon/${entry.slug}`)
   const picture = stillSprite(entry, shiny)
+  const compared = useStore(compareStore).includes(entry.id)
 
-  // Inside the window, whatever the place of the click.
+  // Inside the window, whatever the place of the click. Its size without the opening animation (which
+  // scales it down), against the window without its scroll bar.
   useLayoutEffect(() => {
-    const box = menu.current?.getBoundingClientRect()
-    if (box) {
+    const element = menu.current
+    if (element) {
+      const { clientWidth, clientHeight } = document.documentElement
       setPosition({
-        left: Math.max(8, Math.min(x, window.innerWidth - box.width - 8)),
-        top: Math.max(8, Math.min(y, window.innerHeight - box.height - 8)),
+        left: Math.max(8, Math.min(x, clientWidth - element.offsetWidth - 8)),
+        top: Math.max(8, Math.min(y, clientHeight - element.offsetHeight - 8)),
       })
     }
     menu.current?.querySelector<HTMLButtonElement>('[role="menuitem"]')?.focus()
@@ -71,6 +77,11 @@ export function CardMenu({ entry, x, y, shiny, inTeam, onToggleTeam, onClose }: 
       label: inTeam ? t.card.removeFromTeam : t.card.addToTeam,
       icon: inTeam ? CheckIcon : PlusIcon,
       action: () => onToggleTeam(entry),
+    },
+    {
+      label: compared ? t.card.uncompare : t.card.compare,
+      icon: ArrowsLeftRightIcon,
+      action: () => toggleComparison(entry),
     },
     { label: t.card.open, icon: MagnifyingGlassIcon, action: () => navigate(page) },
     {

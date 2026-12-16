@@ -1,0 +1,18 @@
+.qr-code {
+  flex: none;
+  width: 176px;
+  aspect-ratio: 1;
+  border-radius: 12px;
+  background: #fff;
+}
+
+.qr-code.failed {
+  display: grid;
+  place-items: center;
+  margin: 0;
+  padding: 16px;
+  color: var(--ink2);
+  font-size: 14px;
+  text-align: center;
+  background: var(--s2);
+}

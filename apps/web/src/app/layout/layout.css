@@ -170,13 +170,22 @@ main:focus {
   animation: pop 0.14s var(--ease) both;
 }
 
+/* Who is signed in: the address on a line of its own, cut at the end if it is very long. */
 .account-menu p {
+  display: grid;
+  gap: 2px;
   margin: 0 0 4px;
   padding: 8px 12px 10px;
   border-bottom: 1px solid var(--line);
   color: var(--ink3);
-  font-size: 13px;
+  font-size: 12.5px;
+}
+
+.account-menu p span {
   overflow: hidden;
+  color: var(--ink);
+  font-size: 13.5px;
+  white-space: nowrap;
   text-overflow: ellipsis;
 }
 
@@ -271,8 +280,9 @@ main:focus {
   margin: 0 0 8px;
 }
 
-/* On small screens the labels leave the screen but not the page: screen readers still name the buttons. */
-@media (max-width: 860px) {
+/* On small screens the labels leave the screen but not the page: screen readers still name the buttons.
+   The search goes first, then the four links of the navigation. */
+@media (max-width: 1180px) {
   .search-button span {
     position: absolute;
     width: 1px;
@@ -293,14 +303,8 @@ main:focus {
   }
 }
 
-@media (max-width: 640px) {
-  .top-bar {
-    gap: 6px;
-    min-height: 60px;
-  }
-
-  .brand span,
-  .nav a span:not(.count),
+@media (max-width: 920px) {
+  /* The sign-in goes icon-only with the links of the navigation, never before them. */
   .sign-in span {
     position: absolute;
     width: 1px;
@@ -310,12 +314,123 @@ main:focus {
     white-space: nowrap;
   }
 
-  .nav {
-    gap: 2px;
+  .sign-in {
+    width: 44px;
+    padding: 0;
+    justify-content: center;
+  }
+
+  .nav a span:not(.count) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
   }
 
   .nav a {
-    padding: 0 10px;
+    padding: 0 12px;
+  }
+}
+
+/* The button of the phone menu: only on a phone. */
+.menu-button {
+  display: none;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin-left: -6px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--ink);
+}
+
+.menu-button:hover {
+  background: var(--s2);
+}
+
+/* A phone: the links go to a menu under the bar, each on its own line with its name. */
+@media (max-width: 640px) {
+  .top-bar {
+    position: relative;
+    gap: 6px;
+    min-height: 60px;
+  }
+
+  .menu-button {
+    display: grid;
+  }
+
+  /* The logo never gives way: the tools go to the right edge, the space between them gives way. */
+  .brand {
+    flex: none;
+  }
+
+  .tools {
+    margin-left: auto;
+  }
+
+  .brand span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .nav {
+    display: none;
+    position: absolute;
+    z-index: 2;
+    inset: 100% 0 auto;
+    flex-direction: column;
+    gap: 2px;
+    padding: 8px 12px 14px;
+    border-bottom: 1px solid var(--line2);
+    /* Opaque: inside the blurred bar, a blur of its own would not apply. */
+    background: var(--bg);
+    box-shadow: var(--shadow);
+    animation: menu-in 0.16s var(--ease) both;
+  }
+
+  .menu-open .nav {
+    display: flex;
+  }
+
+  /* The page under the open menu is shaded: covered, not cut. A tap on the shade closes the menu. */
+  .menu-open::after {
+    content: '';
+    position: absolute;
+    z-index: 1;
+    top: 100%;
+    left: 0;
+    right: 0;
+    height: 100dvh;
+    background: rgb(4 5 8 / 62%);
+    animation: shade-in 0.16s var(--ease) both;
+  }
+
+  .nav a {
+    height: 48px;
+    padding: 0 14px;
+    border-radius: 12px;
+    font-size: 15px;
+  }
+
+  .nav a span:not(.count) {
+    position: static;
+    width: auto;
+    height: auto;
+    overflow: visible;
+    clip-path: none;
+  }
+
+  .nav .count {
+    margin-left: auto;
   }
 
   .tools {
@@ -326,9 +441,23 @@ main:focus {
     min-width: 38px;
     padding: 0 8px;
   }
+}
 
-  .sign-in {
-    width: 44px;
-    padding: 0;
+@keyframes shade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes menu-in {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+}
+
+@media (max-width: 380px) {
+  .top .container {
+    padding-inline: 12px;
   }
 }

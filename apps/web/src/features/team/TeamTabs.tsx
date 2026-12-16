@@ -15,14 +15,15 @@ export function TeamTabs({ state }: { state: TeamState }) {
           type="button"
           aria-pressed={team.id === state.activeId}
           onClick={() => selectTeam(team.id)}
+          title={team.name}
         >
-          {team.name}
+          <span className="team-tab-name">{team.name}</span>
           <span className="count">{team.members.length}</span>
         </button>
       ))}
       {draft ? (
-        <button type="button" aria-pressed>
-          {draft.name}
+        <button type="button" aria-pressed title={draft.name}>
+          <span className="team-tab-name">{draft.name}</span>
           <span className="count">{draft.members.length}</span>
         </button>
       ) : (

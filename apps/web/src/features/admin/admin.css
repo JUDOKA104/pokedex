@@ -1,8 +1,9 @@
+/* Tools rather than reading: the page grows with a wide screen (see --tool-width). */
 .container.admin-page {
   display: flex;
   flex-direction: column;
   gap: 24px;
-  max-width: 1120px;
+  max-width: var(--tool-width);
   padding-top: clamp(32px, 5vw, 56px);
   padding-bottom: 24px;
 }
@@ -22,12 +23,36 @@
 .admin-sections {
   align-self: flex-start;
   max-width: 100%;
+  /* Holds its hidden texts for screen readers: they would widen the page. */
+  position: relative;
   overflow-x: auto;
+  flex-wrap: nowrap;
+  scrollbar-width: none;
 }
 
+/* Each section whole: on a small phone, the row scrolls rather than cutting a name in two. */
+.admin-sections button {
+  flex: none;
+  white-space: nowrap;
+}
+
+/*
+ * Eight tiles in four columns, two, or one: never three over three over two. Each clamp() is a switch on
+ * the width of the grid: past 648px a track is over a fifth (four fit), past 300px over a third (two).
+ */
 .admin-stats {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  grid-template-columns: repeat(
+    auto-fill,
+    minmax(
+      clamp(
+        clamp(100% / 5 + 1px, (648px - 100%) * 999, 100% / 3 + 1px),
+        (300px - 100%) * 999,
+        100%
+      ),
+      1fr
+    )
+  );
   gap: 16px;
   margin: 0;
 }
@@ -148,9 +173,10 @@
   border-color: rgb(255 90 79 / 40%);
 }
 
+/* A team of six on one line, its tiles smaller on a phone rather than five over one. */
 .admin-members {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 48px));
   gap: 4px;
   margin: 4px 0 0;
   padding: 0;
@@ -160,13 +186,14 @@
 .admin-members li {
   display: grid;
   place-items: center;
-  width: 48px;
-  height: 48px;
+  aspect-ratio: 1;
   border-radius: 12px;
   background: var(--s2);
 }
 
 .admin-members img {
+  width: 100%;
+  height: auto;
   image-rendering: pixelated;
 }
 
@@ -178,9 +205,10 @@
   list-style: none;
 }
 
+/* The date in a column of its own, every entry beside it, however long: the entries line up. */
 .admin-journal li {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: 150px minmax(0, 1fr);
   gap: 4px 16px;
   padding: 12px 0;
   border-bottom: 1px solid var(--line);
@@ -191,8 +219,6 @@
 }
 
 .admin-journal time {
-  flex: none;
-  min-width: 150px;
   color: var(--ink3);
   font-size: 14px;
 }
@@ -223,5 +249,12 @@
 
   .admin-row-actions .btn {
     flex: 1 1 auto;
+  }
+}
+
+/* A phone: the date above its entry. */
+@media (max-width: 560px) {
+  .admin-journal li {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
