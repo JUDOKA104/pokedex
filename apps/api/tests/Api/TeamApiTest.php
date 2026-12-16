@@ -60,6 +60,23 @@ final class TeamApiTest extends ApiTestCase
     /**
      * A huge list costs one check and one error, not one per item: no worker spends its time on it.
      */
+    public function testATeamIsAListOfPokemon(): void
+    {
+        self::assertProblem(422, 'invalid_input', $this->request('POST', '/api/teams', ['name' => 'Kanto', 'members' => ['a' => 1]]));
+    }
+
+    public function testAMethodIsWhatTheRequestSays(): void
+    {
+        $id = self::at($this->request('POST', '/api/teams', ['name' => 'Kanto', 'members' => [1]]), 'id');
+        self::assertIsString($id);
+
+        // A POST that asks to pass for a DELETE stays a POST: the route has none.
+        $this->request('POST', '/api/teams/'.$id, [], ['X-HTTP-Method-Override' => 'DELETE']);
+        self::assertResponseStatusCodeSame(405);
+        $this->request('GET', '/api/teams/'.$id);
+        self::assertResponseIsSuccessful();
+    }
+
     public function testAnOversizedTeamIsRefusedAtOnce(): void
     {
         $violations = self::violations($this->request('POST', '/api/teams', ['name' => 'Kanto', 'members' => array_fill(0, 20000, 1)]));

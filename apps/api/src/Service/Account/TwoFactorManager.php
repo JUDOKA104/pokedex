@@ -79,10 +79,9 @@ final readonly class TwoFactorManager
     /**
      * @return list<string> new backup codes: the former ones stop working
      */
-    public function replaceBackupCodes(User $user, #[SensitiveParameter] string $password): array
+    public function replaceBackupCodes(User $user, #[SensitiveParameter] string $password, #[SensitiveParameter] string $code): array
     {
-        $this->accounts->confirmPassword($user, $password);
-        $this->assertEnabled($user);
+        $this->confirm($user, $password, $code);
         $codes = BackupCodes::generate();
         $user->replaceBackupCodes(BackupCodes::hashAll(self::id($user), $codes));
         $this->entityManager->flush();
@@ -90,12 +89,29 @@ final readonly class TwoFactorManager
         return $codes;
     }
 
-    public function disable(User $user, #[SensitiveParameter] string $password): void
+    /**
+     * Turns it off, and signs out every other browser: one signed in with the second factor may no longer be
+     * the visitor's.
+     */
+    public function disable(User $user, #[SensitiveParameter] string $password, #[SensitiveParameter] string $code): void
+    {
+        $this->confirm($user, $password, $code);
+        $user->disableTwoFactor();
+        $user->signOutEverywhere();
+        $this->entityManager->flush();
+        $this->rememberedBrowsers->forget($user->email);
+    }
+
+    /**
+     * The password, then a code: the password is counted by account (AccountManager), a wrong code too.
+     */
+    private function confirm(User $user, #[SensitiveParameter] string $password, #[SensitiveParameter] string $code): void
     {
         $this->accounts->confirmPassword($user, $password);
         $this->assertEnabled($user);
-        $user->disableTwoFactor();
-        $this->entityManager->flush();
+        if (!$this->verify($user, $code)) {
+            throw self::wrongCode();
+        }
     }
 
     /**
