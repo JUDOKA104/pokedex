@@ -46,6 +46,22 @@ test('shows a page for an address that shows nothing', async ({ page }) => {
   await expectAccessible(page)
 })
 
+test('answers the administration as an unknown address, without asking anything', async ({
+  page,
+}) => {
+  const asked: string[] = []
+  page.on('request', (request) => asked.push(new URL(request.url()).pathname))
+  const answer = await page.goto('/fr/admin')
+
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Page introuvable')
+  await expect(page).toHaveTitle('Page introuvable · Pokédex')
+  await expect(page).toHaveURL(/\/fr\/admin$/)
+  expect(asked.filter((path) => path.startsWith('/api/admin'))).toEqual([])
+  // The server of the image answers 404, as to any unknown page; the dev server of Vite answers every page.
+  const dev = (await page.locator('script[src*="/@vite/client"]').count()) > 0
+  if (!dev) expect(answer?.status()).toBe(404)
+})
+
 test('shows the legal notice and the privacy policy', async ({ page }) => {
   for (const [path, title] of [
     ['/fr/legal', 'Mentions légales'],
