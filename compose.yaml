@@ -1,0 +1,73 @@
+# The Pokédex, ready to run: PostgreSQL, and one image with the web app, the API, the data and the media.
+# Nothing to set up: `docker compose up --detach --wait`, then open http://localhost:8080.
+# The image comes from Docker Hub; `--build` builds it from this repository instead (see docker/prod).
+# Development uses compose.dev.yaml (see README.md).
+name: pokedex
+
+services:
+  # Draws the secrets on the first start, then stops: the two database passwords and the secret of Symfony.
+  # They stay in their volume, readable by root only: none of them is in the repository.
+  secrets:
+    image: busybox:1.37
+    command:
+      - sh
+      - -c
+      - >-
+        umask 077 && cd /run/secrets/pokedex &&
+        for name in database-owner database-app app-secret; do
+        [ -s $$name ] || head -c 32 /dev/urandom | od -An -tx1 | tr -d ' \n' > $$name;
+        done
+    volumes:
+      - secrets:/run/secrets/pokedex
+    network_mode: none
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+
+  database:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_DB: pokedex
+      POSTGRES_USER: pokedex
+      POSTGRES_PASSWORD_FILE: /run/secrets/pokedex/database-owner
+    volumes:
+      - database-data:/var/lib/postgresql
+      - secrets:/run/secrets/pokedex:ro
+    depends_on:
+      secrets:
+        condition: service_completed_successfully
+    healthcheck:
+      test: [CMD, pg_isready, --username=pokedex, --dbname=pokedex]
+      interval: 10s
+      timeout: 5s
+      start_period: 60s
+      start_interval: 1s
+    restart: unless-stopped
+    security_opt: [no-new-privileges:true]
+
+  app:
+    image: judoka104/pokedex:1.0
+    build:
+      context: docker/prod
+      additional_contexts:
+        api: apps/api
+        web: apps/web
+    environment:
+      # Behind an HTTPS proxy, its address: the API then sees the visitor's address and HTTPS.
+      SYMFONY_TRUSTED_PROXIES: ${TRUSTED_PROXIES:-}
+    volumes:
+      - secrets:/run/secrets/pokedex:ro
+    ports:
+      - ${PORT:-8080}:8080
+    depends_on:
+      database:
+        condition: service_healthy
+    restart: unless-stopped
+    # Root reads the secrets and starts Apache, which runs PHP as www-data (docker/prod/entrypoint.sh):
+    # switching user is the only right it keeps.
+    cap_drop: [ALL]
+    cap_add: [SETUID, SETGID]
+    security_opt: [no-new-privileges:true]
+
+volumes:
+  database-data:
+  secrets:

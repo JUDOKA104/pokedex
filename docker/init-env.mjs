@@ -1,17 +1,25 @@
 // Creates .env from .env.example, with a random value for every empty setting (database user, password…).
 // Run once after cloning, from the root of the repository: `node docker/init-env.mjs`.
-// An existing .env is never overwritten: delete it first to generate new values.
+// An existing .env keeps its values: only the settings added to the example since are appended.
+// Delete .env first to generate new values.
 import { randomBytes } from 'node:crypto'
-import { existsSync, readFileSync, writeFileSync } from 'node:fs'
+import { appendFileSync, existsSync, readFileSync, writeFileSync } from 'node:fs'
 
 const EXAMPLE_FILE = new URL('../.env.example', import.meta.url)
 const ENV_FILE = new URL('../.env', import.meta.url)
 
 if (import.meta.main) {
+  const example = readFileSync(EXAMPLE_FILE, 'utf8')
   if (existsSync(ENV_FILE)) {
-    console.log('.env already exists: nothing changed.')
+    const { content, added } = missingSettings(readFileSync(ENV_FILE, 'utf8'), example)
+    if (added.length === 0) {
+      console.log('.env already has every setting: nothing changed.')
+    } else {
+      appendFileSync(ENV_FILE, content)
+      console.log(`Added ${added.join(', ')} to .env.`)
+    }
   } else {
-    const { content, generated } = fillSettings(readFileSync(EXAMPLE_FILE, 'utf8'))
+    const { content, generated } = fillSettings(example)
     writeFileSync(ENV_FILE, content)
     console.log(`Created .env, with generated values for ${generated.join(', ')}.`)
   }
@@ -38,4 +46,25 @@ export function fillSettings(example, random = randomHex) {
 
 function randomHex(bytes) {
   return randomBytes(bytes).toString('hex')
+}
+
+/**
+ * The settings of the example that an existing .env lacks, filled like a new .env.
+ *
+ * @param {string} env the content of the existing .env
+ * @param {string} example the content of .env.example
+ * @param {(bytes: number) => string} random hexadecimal characters for that many random bytes
+ * @returns {{ content: string, added: string[] }} the lines to append to .env, and the settings they add
+ */
+export function missingSettings(env, example, random = randomHex) {
+  const known = new Set(env.match(/^[A-Z_]+(?==)/gm))
+  const lines =
+    example.match(/^[A-Z_]+=.*$/gm)?.filter((line) => !known.has(line.split('=')[0])) ?? []
+  const { content } = fillSettings(lines.join('\n'), random)
+  const added = lines.map((line) => line.split('=')[0])
+
+  return {
+    content: added.length === 0 ? '' : `${env.endsWith('\n') ? '' : '\n'}${content}\n`,
+    added,
+  }
 }

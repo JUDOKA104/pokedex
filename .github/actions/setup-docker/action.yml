@@ -1,5 +1,5 @@
 name: Set up Docker
-description: Generates the stack settings (.env, random credentials), then builds the images of compose.yaml with the GitHub Actions cache.
+description: Generates the settings of the development stack (.env, random credentials), then builds the images of compose.dev.yaml with the GitHub Actions cache.
 
 runs:
   using: composite
@@ -20,7 +20,7 @@ runs:
       uses: docker/bake-action@v7
       with:
         source: .
-        files: compose.yaml
+        files: compose.dev.yaml
         load: true
         # One cache per image: a shared scope is overwritten by the last image exported.
         set: |
