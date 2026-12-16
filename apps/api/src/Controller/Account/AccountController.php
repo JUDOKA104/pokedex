@@ -41,7 +41,7 @@ final readonly class AccountController
     }
 
     #[Route('', name: 'update', methods: ['PATCH'])]
-    public function update(#[CurrentUser] User $user, #[MapRequestPayload] AccountSettings $settings): JsonResponse
+    public function update(#[CurrentUser] User $user, #[MapRequestPayload(acceptFormat: 'json')] AccountSettings $settings): JsonResponse
     {
         $user->changeLocale($settings->locale);
         $this->entityManager->flush();
@@ -53,7 +53,7 @@ final readonly class AccountController
      * Signs the account in again: the email is part of the session and of the "remember me" cookie.
      */
     #[Route('/email', name: 'email', methods: ['PUT'])]
-    public function changeEmail(#[CurrentUser] User $user, #[MapRequestPayload] EmailChange $change): JsonResponse
+    public function changeEmail(#[CurrentUser] User $user, #[MapRequestPayload(acceptFormat: 'json')] EmailChange $change): JsonResponse
     {
         $this->accounts->changeEmail($user, $change);
         $this->security->login($user, 'json_login', 'api');
@@ -65,7 +65,7 @@ final readonly class AccountController
      * The other browsers of the account are signed out: their session no longer matches the password.
      */
     #[Route('/password', name: 'password', methods: ['PUT'])]
-    public function changePassword(#[CurrentUser] User $user, #[MapRequestPayload] PasswordChange $change): Response
+    public function changePassword(#[CurrentUser] User $user, #[MapRequestPayload(acceptFormat: 'json')] PasswordChange $change): Response
     {
         $this->accounts->changePassword($user, $change);
         $this->security->login($user, 'json_login', 'api');
@@ -74,7 +74,7 @@ final readonly class AccountController
     }
 
     #[Route('', name: 'delete', methods: ['DELETE'])]
-    public function delete(#[CurrentUser] User $user, #[MapRequestPayload] PasswordConfirmation $confirmation): Response
+    public function delete(#[CurrentUser] User $user, #[MapRequestPayload(acceptFormat: 'json')] PasswordConfirmation $confirmation): Response
     {
         $this->accounts->delete($user, $confirmation->password);
 

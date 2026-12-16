@@ -22,9 +22,14 @@ final readonly class TeamInput
         // No control characters, nor the ones that turn text around (U+202E…): a shared name could hide its real text.
         #[Assert\Regex(pattern: '/^[^\p{Cc}\x{200E}\x{200F}\x{202A}-\x{202E}\x{2066}-\x{2069}]*$/u', message: 'The name cannot hold control characters.')]
         public string $name,
-        #[Assert\Count(min: 1, max: Team::MAX_MEMBERS)]
-        #[Assert\All([new Assert\Type('int'), new Assert\Positive()])]
-        #[TeamMembers]
+        // One check after the other, each only once the one before passed: a list of a million identifiers is
+        // refused by its count, without a million checks nor a million errors in the answer.
+        #[Assert\Sequentially([
+            new Assert\Count(min: 1, max: Team::MAX_MEMBERS),
+            // The identifiers PostgreSQL stores (smallint): a larger one is invalid, not a crash of the API.
+            new Assert\All([new Assert\Type('int'), new Assert\Range(min: 1, max: 32767)]),
+            new TeamMembers(),
+        ])]
         public array $members,
     ) {
     }

@@ -7,6 +7,10 @@
 # Put parameters here that don't need to change on each machine where the app is deployed
 # https://symfony.com/doc/current/best_practices.html#use-parameters-for-application-configuration
 parameters:
+    # The page of the web app built by Vite, which the production image copies into public/ (docker/prod).
+    app.page_shell: '%kernel.project_dir%/public/index.html'
+    # The "remember me" cookie (security.yaml); in production, __Host-: HTTPS only, for this host only.
+    app.remember_me_cookie: pokedex_remember
 
 services:
     # default configuration for services in *this* file
@@ -29,7 +33,14 @@ services:
     # add more service definitions when explicit configuration is needed
     # please note that last definitions always *replace* previous ones
 
+when@prod:
+    parameters:
+        app.remember_me_cookie: __Host-pokedex_remember
+
 when@test:
+    parameters:
+        app.page_shell: '%kernel.project_dir%/tests/Fixtures/index.html'
+
     services:
         # Answers the HTTP requests of the tests (see config/packages/http_client.yaml).
         App\Tests\Fixtures\PokeApiFixtures: ~
