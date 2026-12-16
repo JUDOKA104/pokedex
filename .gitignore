@@ -66,6 +66,10 @@ dist-ssr/
 coverage/
 .nyc_output/
 reports/
+# Playwright (apps/web/e2e): the traces and pages of the journeys that failed.
+test-results/
+playwright-report/
+blob-report/
 
 # --- Logs and temporary files ------------------------------------------------
 logs/
