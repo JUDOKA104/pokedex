@@ -115,12 +115,23 @@
   background: linear-gradient(var(--bg) 80%, rgb(8 9 12 / 0%));
 }
 
-/* All the types in view: they wrap on a large screen, and scroll sideways on a phone. */
+/*
+ * All the types in view. On a large screen, in even rows: "all types" takes two places, which makes twenty,
+ * ten or five to a row (a switch on the width: past 1172px ten fit). On a phone, one row that scrolls.
+ */
 .chips {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: repeat(
+    auto-fill,
+    minmax(clamp(100% / 11 + 1px, (1172px - 100%) * 999, 100% / 6 + 1px), 1fr)
+  );
   gap: 8px;
   padding: 4px 2px;
+}
+
+.chips .pill.all {
+  grid-column: span 2;
+  justify-content: center;
 }
 
 .chips::-webkit-scrollbar {
@@ -208,7 +219,7 @@
   margin: 0;
   padding: 0;
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(220px, 100%), 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(200px, 100%), 1fr));
   gap: 16px;
 }
 
@@ -602,7 +613,10 @@
 
 @media (max-width: 760px) {
   .chips {
+    display: flex;
     flex-wrap: nowrap;
+    /* Holds its hidden texts for screen readers: they would widen the page. */
+    position: relative;
     overflow-x: auto;
     scrollbar-width: none;
     margin-inline: calc(-1 * var(--gutter));

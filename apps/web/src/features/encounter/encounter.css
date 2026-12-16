@@ -1,0 +1,497 @@
+/* Tools rather than reading: the page grows with a wide screen (see --tool-width). */
+.container.encounter-page {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  max-width: var(--tool-width);
+  padding-top: clamp(32px, 5vw, 56px);
+  padding-bottom: 24px;
+}
+
+.encounter-head .kicker {
+  margin: 0 0 6px;
+  color: var(--ink3);
+  font-size: 14px;
+}
+
+.encounter-head h1 {
+  font: 700 clamp(30px, 4.4vw, 50px) / 1.04 var(--display);
+  letter-spacing: -0.04em;
+}
+
+.encounter-intro {
+  max-width: 64ch;
+  margin: 10px 0 0;
+  color: var(--ink2);
+}
+
+/* A link of its own line: tall enough for a finger. */
+.encounter-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  margin-bottom: 4px;
+  color: var(--ink3);
+  font-size: 14px;
+  text-decoration: none;
+}
+
+.encounter-back:hover {
+  color: var(--ink);
+}
+
+/* The three modes side by side, or one under the other: never two over one. */
+.encounter-modes {
+  display: grid;
+  grid-template-columns: repeat(
+    auto-fill,
+    minmax(clamp(100% / 4 + 1px, (752px - 100%) * 999, 100%), 1fr)
+  );
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.encounter-mode {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+  height: 100%;
+  color: inherit;
+  text-decoration: none;
+  transition:
+    border-color 0.2s var(--ease),
+    transform 0.2s var(--ease);
+}
+
+.encounter-mode:hover {
+  border-color: var(--line3);
+  transform: translateY(-2px);
+}
+
+.encounter-mode svg {
+  color: var(--brand);
+}
+
+.encounter-mode h2 {
+  font-size: 21px;
+}
+
+.encounter-mode p {
+  flex: 1;
+  margin: 0;
+  color: var(--ink2);
+}
+
+/*
+ * A team on one line; narrower, in even rows: six or five go three by three, four two by two. Never five
+ * over one. The frame is what the rows measure.
+ */
+.team-row-frame {
+  container: team-row / inline-size;
+}
+
+.team-row {
+  display: grid;
+  grid-template-columns: repeat(6, 76px);
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+@container team-row (max-width: 495px) {
+  .team-row:is([data-count='6'], [data-count='5']) {
+    grid-template-columns: repeat(3, 76px);
+  }
+}
+
+@container team-row (max-width: 327px) {
+  .team-row[data-count='4'] {
+    grid-template-columns: repeat(2, 76px);
+  }
+}
+
+.team-row li {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  width: 76px;
+  color: var(--ink2);
+  font-size: 12.5px;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.team-row img,
+.team-row-blank {
+  width: 64px;
+  height: 64px;
+  border-radius: 14px;
+  background: var(--s2);
+  object-fit: contain;
+}
+
+/* Wild Pokémon */
+.wild-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.wild-score {
+  display: flex;
+  gap: 24px;
+  margin: 0;
+}
+
+.wild-score div {
+  display: flex;
+  flex-direction: column-reverse;
+  align-items: center;
+}
+
+.wild-score dt {
+  color: var(--ink3);
+  font-size: 13px;
+}
+
+.wild-score dd {
+  margin: 0;
+  font: 700 28px / 1 var(--display);
+}
+
+.wild-stage {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  text-align: center;
+}
+
+.wild-picture {
+  display: grid;
+  place-items: center;
+  width: min(260px, 70vw);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  /* A light halo: the black silhouette stands out on it. */
+  background: radial-gradient(circle, rgb(236 240 246 / 92%) 0 42%, rgb(236 240 246 / 0%) 70%);
+}
+
+/* Inside the halo, which fades from a little over half its width: a long tail does not reach the dark. */
+.wild-picture img {
+  width: 78%;
+  height: 78%;
+  object-fit: contain;
+  filter: brightness(0);
+  user-select: none;
+  transition: filter 0.5s var(--ease);
+}
+
+.wild-picture img.revealed {
+  filter: none;
+}
+
+.wild-tools,
+.wild-next {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+
+.wild-hints {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.wild-hints li {
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: var(--s2);
+  color: var(--ink2);
+  font-size: 14px;
+}
+
+.wild-stage h2 {
+  font-size: 19px;
+}
+
+.wild-form {
+  display: flex;
+  gap: 8px;
+  width: min(480px, 100%);
+}
+
+.wild-form input {
+  flex: 1;
+  min-width: 0;
+  height: 52px;
+  padding: 0 18px;
+  border: 1px solid var(--line2);
+  border-radius: 999px;
+  background: var(--s1);
+  color: var(--ink);
+  font-size: 17px;
+  text-align: center;
+}
+
+.wild-form input:focus-visible {
+  border-color: var(--ink3);
+}
+
+.wild-form .btn {
+  flex: none;
+  height: 52px;
+}
+
+.wild-tries {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 6px 12px;
+  min-height: 1.5em;
+  color: var(--ink3);
+  font-size: 14px;
+}
+
+.wild-misses {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.wild-misses li {
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--danger) 14%, transparent);
+  color: var(--ink2);
+  overflow-wrap: anywhere;
+}
+
+.wild-outline {
+  font-family: var(--mono, ui-monospace, monospace);
+  letter-spacing: 0.08em;
+}
+
+.wild-give-up {
+  color: var(--ink3);
+}
+
+.wild-verdict {
+  min-height: 1.5em;
+  margin: 0;
+  font-weight: 600;
+}
+
+.wild-verdict.won {
+  color: var(--success);
+}
+
+/* Team duel */
+.duel-sides {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(420px, 100%), 1fr));
+  gap: 16px;
+}
+
+.duel-side {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.duel-side h2,
+.duel-forecast h2 {
+  font-size: 19px;
+}
+
+.duel-side h2 {
+  overflow-wrap: anywhere;
+}
+
+/* Both titles at the height of the button beside the second one: the two teams start on one line. */
+.duel-side > h2,
+.duel-side-head {
+  display: flex;
+  align-items: center;
+  min-height: 40px;
+}
+
+.duel-side-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.duel-muted {
+  margin: 0;
+  color: var(--ink2);
+}
+
+.duel-forecast {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.duel-verdict {
+  margin: 0;
+  font: 700 clamp(22px, 3vw, 30px) / 1.1 var(--display);
+}
+
+.duel-bar {
+  height: 14px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--danger);
+}
+
+.duel-bar span {
+  display: block;
+  height: 100%;
+  background: var(--success);
+  transition: width 0.4s var(--ease);
+}
+
+.duel-percents {
+  display: flex;
+  justify-content: space-between;
+  margin: 0;
+  color: var(--ink2);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Three columns, two or one; four answers go two by two, never three over one. */
+.duel-answers {
+  display: grid;
+  grid-template-columns: repeat(
+    auto-fill,
+    minmax(
+      clamp(
+        clamp(100% / 4 + 1px, (812px - 100%) * 999, 100% / 3 + 1px),
+        (536px - 100%) * 999,
+        100%
+      ),
+      1fr
+    )
+  );
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.duel-answers[data-count='4'] {
+  grid-template-columns: repeat(
+    auto-fill,
+    minmax(clamp(100% / 3 + 1px, (536px - 100%) * 999, 100%), 1fr)
+  );
+}
+
+.duel-answers li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+
+.duel-answers li.good b,
+.duel-matrix td.good {
+  color: var(--success);
+}
+
+.duel-answers li.bad b,
+.duel-matrix td.bad {
+  color: var(--danger);
+}
+
+.duel-matrix {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+.duel-matrix th,
+.duel-matrix td {
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  white-space: nowrap;
+}
+
+/* Scrolled sideways on a phone, the column of my team stays. */
+.duel-matrix tr > :first-child {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  background: var(--s1);
+}
+
+.duel-matrix thead th {
+  color: var(--ink2);
+  font-size: 13.5px;
+}
+
+.duel-matrix tbody th {
+  color: var(--ink2);
+  font-weight: 500;
+}
+
+.duel-matrix td {
+  font-weight: 700;
+}
+
+/* Trainer meeting */
+.meet-layout {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(340px, 100%), 1fr));
+  gap: 16px;
+}
+
+.meet-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+}
+
+.meet-card .field {
+  align-self: stretch;
+}
+
+.meet-card h2 {
+  align-self: flex-start;
+  font-size: 17px;
+}
+
+.meet-card .team-row-frame {
+  align-self: stretch;
+}
+
+.meet-qr .qr-code {
+  width: min(300px, 72vw);
+}

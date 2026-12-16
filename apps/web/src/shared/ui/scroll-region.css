@@ -1,0 +1,11 @@
+.scroll-region {
+  /* Holds what is laid out inside it, the hidden texts for screen readers included: they would widen the page. */
+  position: relative;
+  overflow-x: auto;
+  border-radius: 8px;
+}
+
+/* More on the right: the edge fades. Not on the left, where a table keeps its first column in place. */
+.scroll-region[data-more-end] {
+  mask-image: linear-gradient(90deg, #000 calc(100% - 56px), rgb(0 0 0 / 15%));
+}

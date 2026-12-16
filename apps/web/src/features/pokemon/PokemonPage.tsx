@@ -1,4 +1,6 @@
 import {
+  ArrowsLeftRightIcon,
+  CaretLeftIcon,
   CaretRightIcon,
   CheckIcon,
   PlusIcon,
@@ -8,6 +10,7 @@ import {
 } from '@phosphor-icons/react'
 import { useEffect, type CSSProperties } from 'react'
 import { Link, useLoaderData } from 'react-router'
+import { compareStore, toggleComparison } from '@/features/compare/compare'
 import { displayStore } from '@/features/pokedex/display'
 import { typeColor } from '@/features/pokedex/typeColors'
 import { FormBadge } from '@/features/pokedex/ui/FormBadge'
@@ -35,6 +38,7 @@ export function PokemonPage() {
   const { shiny } = useStore(displayStore)
   const team = useTeam()
   const inTeam = team.has(entry.id)
+  const compared = useStore(compareStore).includes(entry.id)
   const [first, second] = details.types
   const name = entry.names[locale]
   // PokéAPI gives every Gigantamax form 1,000 kg, a placeholder: the games show no weight, and a minimum height.
@@ -59,7 +63,10 @@ export function PokemonPage() {
             <nav aria-label={t.detail.breadcrumb}>
               <ol>
                 <li>
-                  <Link to={path('/')}>{t.nav.pokedex}</Link>
+                  <Link to={path('/')}>
+                    <CaretLeftIcon className="crumb-back" size={14} aria-hidden />
+                    {t.nav.pokedex}
+                  </Link>
                 </li>
                 <CaretRightIcon size={14} aria-hidden />
                 <li aria-current="page">{name}</li>
@@ -80,21 +87,35 @@ export function PokemonPage() {
               </h1>
               <TypeBadges types={details.types} size="large" />
               {details.description && <p className="detail-description">{details.description}</p>}
+              {/* In two pairs, the team and the comparison, then the cries: never three over one. */}
               <div className="detail-actions">
-                <button
-                  type="button"
-                  className={`btn${inTeam ? '' : ' solid'}`}
-                  aria-pressed={inTeam}
-                  onClick={() => team.toggle(entry)}
-                >
-                  {inTeam ? (
-                    <CheckIcon size={20} weight="bold" aria-hidden />
-                  ) : (
-                    <PlusIcon size={20} weight="bold" aria-hidden />
-                  )}
-                  {inTeam ? t.detail.inTeam : t.detail.addToTeam}
-                </button>
-                <CryButtons cries={details.cries} />
+                <div className="detail-action-pair">
+                  <button
+                    type="button"
+                    className={`btn${inTeam ? '' : ' solid'}`}
+                    aria-pressed={inTeam}
+                    onClick={() => team.toggle(entry)}
+                  >
+                    {inTeam ? (
+                      <CheckIcon size={20} weight="bold" aria-hidden />
+                    ) : (
+                      <PlusIcon size={20} weight="bold" aria-hidden />
+                    )}
+                    {inTeam ? t.detail.inTeam : t.detail.addToTeam}
+                  </button>
+                  <button
+                    type="button"
+                    className="btn"
+                    aria-pressed={compared}
+                    onClick={() => toggleComparison(entry)}
+                  >
+                    <ArrowsLeftRightIcon size={20} weight="bold" aria-hidden />
+                    {t.card.compare}
+                  </button>
+                </div>
+                <div className="detail-action-pair">
+                  <CryButtons cries={details.cries} />
+                </div>
               </div>
               <dl className="facts">
                 <div>

@@ -341,7 +341,10 @@
   font-size: 13.5px;
 }
 
+/* A message, not a frame for the whole screen: it keeps a width of its own on a wide screen. */
 .empty {
+  max-width: 760px;
+  margin-inline: auto;
   padding: 64px 16px;
   text-align: center;
   color: var(--ink2);

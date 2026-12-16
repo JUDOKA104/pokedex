@@ -149,4 +149,10 @@
     border-radius: var(--radius);
     background: var(--s1);
   }
+
+  /* Above the text on a tablet: the sections in two columns rather than a long list. */
+  .legal-toc ol {
+    grid-template-columns: repeat(auto-fill, minmax(min(240px, 100%), 1fr));
+    column-gap: 16px;
+  }
 }

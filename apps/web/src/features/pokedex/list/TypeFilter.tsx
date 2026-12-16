@@ -1,4 +1,4 @@
-import type { CSSProperties } from 'react'
+import { type CSSProperties, useEffect, useRef } from 'react'
 import { useI18n } from '@/shared/i18n/i18n'
 import { usePokedex } from '../pokedex'
 import { typeColor } from '../typeColors'
@@ -13,6 +13,18 @@ export function TypeFilter({ selected, onChange }: Props) {
   const { types } = usePokedex()
   const { t, locale } = useI18n()
 
+  const row = useRef<HTMLDivElement>(null)
+
+  // On a phone the types scroll in one row: the chosen one comes into view (an address with ?types=dragon).
+  const first = selected[0]
+  useEffect(() => {
+    const chips = row.current
+    const chosen = chips?.querySelector<HTMLElement>('[aria-pressed="true"]:not(.all)')
+    if (chips && chosen && chips.scrollWidth > chips.clientWidth) {
+      chips.scrollTo({ left: chosen.offsetLeft - chips.clientWidth / 2 + chosen.offsetWidth / 2 })
+    }
+  }, [first])
+
   const toggle = (type: string) =>
     onChange(
       selected.includes(type)
@@ -21,7 +33,7 @@ export function TypeFilter({ selected, onChange }: Props) {
     )
 
   return (
-    <div className="chips" role="group" aria-label={t.list.typeFilter}>
+    <div className="chips" role="group" aria-label={t.list.typeFilter} ref={row}>
       <button
         type="button"
         className="pill all"

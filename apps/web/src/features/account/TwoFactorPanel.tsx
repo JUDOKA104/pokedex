@@ -97,8 +97,13 @@ export function TwoFactorPanel({ account }: { account: Account }) {
         text={t.security.newCodesText}
         email={account.email}
         confirm={t.security.newCodesConfirm}
-        onConfirm={async (password) =>
-          setStep({ name: 'codes', codes: await replaceBackupCodes(password), enabled: false })
+        withCode
+        onConfirm={async (password, code) =>
+          setStep({
+            name: 'codes',
+            codes: await replaceBackupCodes(password, code),
+            enabled: false,
+          })
         }
         onClose={close}
       />
@@ -110,8 +115,9 @@ export function TwoFactorPanel({ account }: { account: Account }) {
         email={account.email}
         confirm={t.security.disable}
         destructive
-        onConfirm={async (password) => {
-          await disableTwoFactor(password)
+        withCode
+        onConfirm={async (password, code) => {
+          await disableTwoFactor(password, code)
           close()
           showToast({ message: t.security.disabled })
         }}

@@ -9,6 +9,8 @@ import type { Account, Locale, TwoFactorSetUp } from '@/shared/api/types'
 
 let account: Account | null = null
 let checked: Promise<Account | null> | null = null
+/** False while the session could not be checked for want of network: who is signed in is not known. */
+let known = true
 const listeners = new Set<() => void>()
 
 function setAccount(next: Account | null): void {
@@ -16,14 +18,23 @@ function setAccount(next: Account | null): void {
   listeners.forEach((listener) => listener())
 }
 
-/** Asks once per visit; a failure counts as signed out, the Pokédex works without an account. */
+/**
+ * Asks once per visit; a failure counts as signed out, the Pokédex works without an account. Without
+ * network the question is asked again when it comes back: a visit begun offline finds its account.
+ */
 export function loadSession(): Promise<Account | null> {
   checked ??= request<{ account: Account | null }>('/api/auth/session').then(
     (session) => {
+      known = true
       setAccount(session.account)
       return session.account
     },
-    () => null,
+    () => {
+      checked = null
+      known = false
+      window.addEventListener('online', () => void loadSession(), { once: true })
+      return null
+    },
   )
 
   return checked
@@ -115,20 +126,24 @@ export async function enableTwoFactor(code: string): Promise<string[]> {
   return enabled.backupCodes
 }
 
-/** The former backup codes stop working. */
-export async function replaceBackupCodes(password: string): Promise<string[]> {
+/** The former backup codes stop working. Takes the password and a code. */
+export async function replaceBackupCodes(password: string, code: string): Promise<string[]> {
   const replaced = await request<{ account: Account; backupCodes: string[] }>(
     '/api/account/two-factor/backup-codes',
-    { method: 'POST', body: { password } },
+    { method: 'POST', body: { password, code } },
   )
   setAccount(replaced.account)
 
   return replaced.backupCodes
 }
 
-export async function disableTwoFactor(password: string): Promise<void> {
+/** Takes the password and a code; signs out the other browsers of the account. */
+export async function disableTwoFactor(password: string, code: string): Promise<void> {
   setAccount(
-    await request<Account>('/api/account/two-factor', { method: 'DELETE', body: { password } }),
+    await request<Account>('/api/account/two-factor', {
+      method: 'DELETE',
+      body: { password, code },
+    }),
   )
 }
 
@@ -141,6 +156,11 @@ export async function signOutEverywhere(): Promise<void> {
 /** The API answered 401: the session ended (signed out elsewhere, password changed). */
 export function sessionExpired(): void {
   setAccount(null)
+}
+
+/** Whether the API said who is signed in: false offline, until the network comes back. */
+export function isSessionKnown(): boolean {
+  return known
 }
 
 export function getAccount(): Account | null {

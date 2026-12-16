@@ -1,8 +1,10 @@
 import { WarningIcon } from '@phosphor-icons/react'
 import { useState, type FormEvent, type ReactNode } from 'react'
+import { ApiError } from '@/shared/api/client'
 import { errorMessage } from '@/shared/api/errorMessage'
 import { useI18n } from '@/shared/i18n/i18n'
 import { Dialog } from '@/shared/ui/Dialog'
+import { FieldError } from '@/shared/ui/FieldError'
 import { checkFilled } from './credentials'
 import { endSessionOn401, isFormError, passwordFieldError } from './formError'
 import { PasswordField } from './PasswordField'
@@ -16,7 +18,9 @@ interface Props {
   /** The button that sends the password. */
   confirm: ReactNode
   destructive?: boolean
-  onConfirm: (password: string) => Promise<void>
+  /** Asks a code of the app (or a backup code) as well: what touches the second factor takes both. */
+  withCode?: boolean
+  onConfirm: (password: string, code: string) => Promise<void>
   onClose: () => void
 }
 
@@ -29,11 +33,13 @@ export function PasswordPrompt({
   email,
   confirm,
   destructive = false,
+  withCode = false,
   onConfirm,
   onClose,
 }: Props) {
   const { t } = useI18n()
   const [password, setPassword] = useState('')
+  const [code, setCode] = useState('')
   const [submitted, setSubmitted] = useState(false)
   const [error, setError] = useState<unknown>(null)
   const [busy, setBusy] = useState(false)
@@ -42,9 +48,16 @@ export function PasswordPrompt({
   const passwordError = blank
     ? (t.errors.fields.is_blank ?? null)
     : passwordFieldError(error, 'password', t)
+  const wrongCode =
+    error instanceof ApiError && error.code === 'invalid_two_factor_code'
+      ? (t.errors.codes.invalid_two_factor_code ?? null)
+      : null
+  const codeError =
+    withCode && submitted && code.trim() === '' ? (t.errors.fields.is_blank ?? null) : wrongCode
 
   const close = () => {
     setPassword('')
+    setCode('')
     setSubmitted(false)
     setError(null)
     onClose()
@@ -54,11 +67,12 @@ export function PasswordPrompt({
     event.preventDefault()
     setSubmitted(true)
     setError(null)
-    if (checkFilled(password)) return
+    if (checkFilled(password) || (withCode && code.trim() === '')) return
     setBusy(true)
     try {
-      await onConfirm(password)
+      await onConfirm(password, code.trim())
       setPassword('')
+      setCode('')
       setSubmitted(false)
     } catch (failure) {
       endSessionOn401(failure)
@@ -88,7 +102,7 @@ export function PasswordPrompt({
     >
       <p>{text}</p>
       <form id={id} className="dialog-form" onSubmit={submit} noValidate>
-        {isFormError(error, ['password']) && (
+        {wrongCode === null && isFormError(error, ['password', 'code']) && (
           <p className="alert" role="alert">
             <WarningIcon size={20} weight="duotone" aria-hidden />
             {errorMessage(error, t)}
@@ -106,6 +120,33 @@ export function PasswordPrompt({
           autoComplete="current-password"
           error={passwordError}
         />
+        {withCode && (
+          <div className="field">
+            <label htmlFor={`${id}-code`}>{t.auth.code}</label>
+            <input
+              id={`${id}-code`}
+              className="code-input"
+              aria-required
+              autoComplete="one-time-code"
+              maxLength={32}
+              spellCheck={false}
+              autoCapitalize="none"
+              value={code}
+              aria-invalid={codeError !== null}
+              aria-describedby={[`${id}-code-hint`, codeError && `${id}-code-error`]
+                .filter(Boolean)
+                .join(' ')}
+              onChange={(event) => {
+                setCode(event.target.value)
+                setError(null)
+              }}
+            />
+            <p className="hint" id={`${id}-code-hint`}>
+              {t.auth.codeHint}
+            </p>
+            <FieldError id={`${id}-code-error`} message={codeError} />
+          </div>
+        )}
       </form>
     </Dialog>
   )

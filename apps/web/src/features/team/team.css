@@ -20,6 +20,11 @@
   letter-spacing: -0.04em;
 }
 
+/* A team's name is the visitor's: one long word still goes to the line rather than past the screen. */
+.team-head h1 {
+  overflow-wrap: anywhere;
+}
+
 .team-head p {
   margin: 12px 0 0;
   max-width: 60ch;
@@ -91,6 +96,19 @@
   font-weight: 600;
 }
 
+/* A long name ends in an ellipsis: the whole of it is in the tooltip and on the title of the page. */
+.team-tabs button {
+  max-width: 100%;
+}
+
+.team-tab-name {
+  min-width: 0;
+  max-width: 22ch;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .team-tabs .count {
   color: var(--ink3);
   font-variant-numeric: tabular-nums;
@@ -118,7 +136,6 @@
   position: relative;
   height: 100%;
   min-height: 240px;
-  padding: 16px;
   border: 1px solid var(--line);
   border-radius: 20px;
   background: var(--s1);
@@ -145,12 +162,14 @@
 }
 
 .slot > a {
+  /* The whole slot opens the page: the remove button lies wholly on it, in its corner. */
   flex: 1;
   width: 100%;
+  padding: 16px;
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: flex-end;
+  justify-content: flex-start;
   gap: 8px;
 }
 
@@ -159,7 +178,8 @@
 }
 
 .slot-sprite {
-  flex: 1;
+  /* A fixed height: the names of a row line up, whatever the number of types below them. */
+  flex: none;
   display: grid;
   place-items: center;
   min-height: 120px;
@@ -173,6 +193,8 @@
 
 .slot b {
   font: 600 16px/1.2 var(--display);
+  overflow-wrap: break-word;
+  hyphens: auto;
 }
 
 .slot-remove {
@@ -188,6 +210,7 @@
 }
 
 .slot.add {
+  padding: 16px;
   border-style: dashed;
   border-color: var(--line2);
   background: transparent;
@@ -211,7 +234,8 @@
   margin: 0;
   padding: 0;
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr));
+  /* The eighteen types in one, two or three columns: even rows, never four with two left over. */
+  grid-template-columns: repeat(auto-fill, minmax(max(min(240px, 100%), (100% - 64px) / 3), 1fr));
   gap: 0 32px;
 }
 
@@ -337,8 +361,11 @@
 }
 
 .share-link input {
-  flex: 1;
+  flex: 1 1 auto;
+  min-width: 0;
   height: 44px;
+  min-height: 44px;
+  text-overflow: ellipsis;
   padding: 0 14px;
   border: 1px solid var(--line2);
   border-radius: 12px;
@@ -369,6 +396,13 @@
 
   .coverage li {
     grid-template-columns: 112px minmax(0, 1fr) 60px;
+  }
+}
+
+/* Two slots side by side on a small phone: a long name in a smaller size rather than cut in two. */
+@media (max-width: 360px) {
+  .slot b {
+    font-size: 14.5px;
   }
 
   .share-link {

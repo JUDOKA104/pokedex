@@ -1,10 +1,24 @@
-import { MagnifyingGlassIcon, XIcon } from '@phosphor-icons/react'
+import {
+  MagnifyingGlassIcon,
+  SortAscendingIcon,
+  SortDescendingIcon,
+  XIcon,
+} from '@phosphor-icons/react'
 import { useMemo, useState } from 'react'
 import { usePokedex } from '@/features/pokedex/pokedex'
 import type { LearnMethod, MoveCategory, PokemonDetails } from '@/shared/api/types'
 import { useI18n } from '@/shared/i18n/i18n'
+import { useMediaQuery } from '@/shared/lib/useMediaQuery'
 import { Select } from '@/shared/ui/Select'
-import { filterMoves, firstMethod, METHODS, type MoveFilters, type MoveSort } from './moves'
+import {
+  filterMoves,
+  firstMethod,
+  METHODS,
+  MOVE_SORTS,
+  type MoveFilters,
+  type MoveSort,
+} from './moves'
+import { MovesList } from './MovesList'
 import { MovesTable } from './MovesTable'
 import './moves.css'
 
@@ -18,6 +32,8 @@ const CATEGORIES: MoveCategory[] = ['physical', 'special', 'status']
 export function MovesPanel({ details }: { details: PokemonDetails }) {
   const { t, locale } = useI18n()
   const { typeBySlug } = usePokedex()
+  // A phone gets a list, with a select to sort it: the table needs the width of a tablet.
+  const phone = useMediaQuery('(max-width: 640px)')
   const moves = details.moves.list
   const [filters, setFilters] = useState<MoveFilters>(() => ({
     method: firstMethod(moves),
@@ -43,13 +59,15 @@ export function MovesPanel({ details }: { details: PokemonDetails }) {
     setFilters((current) => ({ ...current, ...patch }))
     setShown(PAGE)
   }
+  // A new sort starts with what matters most: the strongest, the surest, the most PP.
+  const startsDescending = (sort: MoveSort) => ['power', 'accuracy', 'pp'].includes(sort)
   const sortBy = (sort: MoveSort) =>
     change({
       sort,
-      // A second click turns the order round; a new column starts with what matters most.
-      descending:
-        filters.sort === sort ? !filters.descending : ['power', 'accuracy', 'pp'].includes(sort),
+      // A second click turns the order round.
+      descending: filters.sort === sort ? !filters.descending : startsDescending(sort),
     })
+  const sorts = MOVE_SORTS.filter((sort) => sort !== 'level' || filters.method === 'level-up')
   const selectMethod = (method: LearnMethod) =>
     change({ method, sort: method === 'level-up' ? 'level' : 'name', descending: false })
   const game = details.moves.game
@@ -69,21 +87,29 @@ export function MovesPanel({ details }: { details: PokemonDetails }) {
         <p className="solo">{t.moves.noMoves}</p>
       ) : (
         <>
-          <div className="seg moves-methods" role="group" aria-label={t.moves.title}>
-            {methods.map((method) => (
-              <button
-                key={method}
-                type="button"
-                aria-pressed={filters.method === method}
-                onClick={() => selectMethod(method)}
-              >
-                {t.moves.methods[method]}
-                <span className="count">
-                  {moves.filter((move) => move.method === method).length}
-                </span>
-              </button>
-            ))}
-          </div>
+          {/* One way of learning only: the note above says it, there is nothing to choose. */}
+          {methods.length > 1 && (
+            <div
+              className="seg moves-methods"
+              role="group"
+              aria-label={t.moves.title}
+              data-count={methods.length}
+            >
+              {methods.map((method) => (
+                <button
+                  key={method}
+                  type="button"
+                  aria-pressed={filters.method === method}
+                  onClick={() => selectMethod(method)}
+                >
+                  {t.moves.methods[method]}
+                  <span className="count">
+                    {moves.filter((move) => move.method === method).length}
+                  </span>
+                </button>
+              ))}
+            </div>
+          )}
           <div className="moves-filters">
             <div className="moves-search">
               <MagnifyingGlassIcon size={18} weight="bold" aria-hidden />
@@ -124,7 +150,39 @@ export function MovesPanel({ details }: { details: PokemonDetails }) {
                 </option>
               ))}
             </Select>
-            <div className="seg" role="group" aria-label={t.moves.category}>
+            {phone && (
+              <div className="moves-sort">
+                <Select
+                  id="moves-sort"
+                  label={t.moves.sortBy}
+                  value={filters.sort}
+                  onChange={(event) => {
+                    const sort = event.target.value as MoveSort
+                    change({ sort, descending: startsDescending(sort) })
+                  }}
+                >
+                  {sorts.map((sort) => (
+                    <option key={sort} value={sort}>
+                      {t.moves.sortLabel(t.moves.sorts[sort])}
+                    </option>
+                  ))}
+                </Select>
+                <button
+                  type="button"
+                  className="icon-btn"
+                  aria-label={t.moves.descending}
+                  aria-pressed={filters.descending}
+                  onClick={() => change({ descending: !filters.descending })}
+                >
+                  {filters.descending ? (
+                    <SortDescendingIcon size={20} weight="bold" aria-hidden />
+                  ) : (
+                    <SortAscendingIcon size={20} weight="bold" aria-hidden />
+                  )}
+                </button>
+              </div>
+            )}
+            <div className="seg moves-categories" role="group" aria-label={t.moves.category}>
               <button
                 type="button"
                 aria-pressed={filters.category === null}
@@ -149,6 +207,12 @@ export function MovesPanel({ details }: { details: PokemonDetails }) {
           </div>
           {list.length === 0 ? (
             <p className="solo">{t.moves.none}</p>
+          ) : phone ? (
+            <MovesList
+              moves={visible}
+              byLevel={filters.method === 'level-up'}
+              pokemonTypes={details.types}
+            />
           ) : (
             <MovesTable
               moves={visible}

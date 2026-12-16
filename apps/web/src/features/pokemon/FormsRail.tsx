@@ -1,10 +1,11 @@
-import { useLayoutEffect, useRef } from 'react'
+import { useEffect, useLayoutEffect, useRef } from 'react'
 import { Link } from 'react-router'
 import { stillSprite } from '@/features/pokedex/display'
 import { usePokedex } from '@/features/pokedex/pokedex'
 import { FormBadge } from '@/features/pokedex/ui/FormBadge'
 import type { FormSummary } from '@/shared/api/types'
 import { useI18n } from '@/shared/i18n/i18n'
+import { useScrollEdges } from '@/shared/lib/useScrollEdges'
 
 interface Props {
   forms: FormSummary[]
@@ -28,6 +29,18 @@ export function FormsRail({ forms, current, shiny }: Props) {
     const shift = rail.current.getBoundingClientRect().top - before
     if (shift !== 0) window.scrollBy({ top: shift, behavior: 'instant' })
   }, [current])
+
+  // The form shown in view in the rail, also when it is far along (a Gigantamax after the Megas).
+  useEffect(() => {
+    const list = rail.current
+    const shown = list?.querySelector<HTMLElement>('[aria-current="page"]')?.parentElement
+    if (!list || !shown) return
+    const left = shown.offsetLeft
+    if (left < list.scrollLeft || left + shown.offsetWidth > list.scrollLeft + list.clientWidth) {
+      list.scrollTo({ left: left - 24, behavior: 'instant' })
+    }
+  }, [current])
+  useScrollEdges(rail)
 
   if (forms.length < 2) {
     return null
