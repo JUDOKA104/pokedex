@@ -197,6 +197,11 @@ Toutes les réponses sont en JSON ; les erreurs suivent la RFC 9457 (`applicatio
 | `GET`, `PATCH`, `DELETE /api/account`                                  | le compte, sa langue, sa suppression (mot de passe demandé, équipes comprises)          |
 | `PUT /api/account/email`, `PUT /api/account/password`                  | changement d'email ou de mot de passe, avec le mot de passe actuel                      |
 | `GET /api/account/export`                                              | toutes les données du compte, en fichier JSON                                           |
+| `POST`, `PUT`, `DELETE /api/account/two-factor`, `POST …/backup-codes` | double authentification : préparation, activation, désactivation, codes de secours      |
+| `POST /api/account/sign-out-everywhere`                                | termine toutes les sessions et oublie tous les navigateurs mémorisés                    |
+| `GET /api/admin/stats`, `accounts`, `shared-teams`, `journal`          | administration (`ROLE_ADMIN`) : chiffres, comptes, équipes partagées, journal           |
+| `POST`, `PUT`, `DELETE /api/admin/accounts/{id}/…`, `DELETE …/{id}`    | déconnecter, suspendre, réactiver ou supprimer un compte (jamais un administrateur)     |
+| `DELETE /api/admin/shared-teams/{jeton}`                               | retire le lien de partage d'une équipe                                                  |
 | `GET`, `POST /api/teams`, `GET`, `PUT`, `DELETE /api/teams/{id}`       | les équipes du compte ; celle d'un autre compte n'existe pas (404)                      |
 | `PUT`, `DELETE /api/teams/{id}/share`, `GET /api/shared-teams/{jeton}` | partage d'une équipe par lien, et sa lecture sans compte                                |
 
@@ -214,6 +219,9 @@ Les données du Pokédex sont écrites en JSON par PostgreSQL (`json_build_objec
 - **En-têtes** : l'API ajoute à chaque réponse une CSP qui n'autorise rien, `nosniff`, le refus d'être affichée dans un cadre (clickjacking), une politique de référent stricte et, en HTTPS, HSTS. Apache tait sa version et celle de PHP ; les médias partent avec leur type exact et ne sont pas intégrables par un autre site.
 - **Redirection après connexion** : `?next=` n'accepte qu'une page de ce site (`//autre.site`, `/\autre.site` et `/.//autre.site` reviennent à l'accueil).
 - **Sessions en base** : elles gardent une empreinte (CRC32C) de l'empreinte du mot de passe, jamais l'empreinte Argon2id elle-même : une fuite de la table des sessions ne donne rien à casser. Un mot de passe changé ailleurs termine toujours la session.
+- **Double authentification**, facultative : un code à six chiffres (TOTP, RFC 6238, compatible avec Google Authenticator, Aegis, 1Password…) demandé après le mot de passe, ou l'un des dix codes de secours, chacun à usage unique. La clé est chiffrée en base (libsodium, clé tirée de `APP_SECRET`), les codes de secours n'y sont qu'en empreinte salée par compte ; un code se dépense en une seule requête SQL conditionnelle (deux connexions simultanées avec le même code : une seule passe). Un code faux compte dans la limite des connexions, par adresse, et dans une limite par compte (10 par heure, quelle que soit l'adresse). Si `APP_SECRET` change, les codes de secours connectent toujours, et l'appli se configure à nouveau. L'activer ferme toutes les autres sessions et oublie les navigateurs mémorisés.
+- **Déconnexion partout** : chaque compte a une version de session, gardée dans la session et dans la signature du cookie « Se souvenir de moi ». « Se déconnecter partout », une suspension, un rôle donné ou retiré l'augmentent : toutes les sessions ouvertes et tous les navigateurs mémorisés tombent à leur requête suivante.
+- **Administration** : le rôle ne se donne qu'en console, jamais par l'API (`docker compose exec api php bin/console app:user:admin email` en dev, `docker compose run --rm app console app:user:admin email` avec l'image ; `--revoke` le retire). Un administrateur ne peut pas agir sur un autre, et l'administration demande une connexion faite dans la session (mot de passe, et code s'il y a lieu) : un navigateur seulement mémorisé doit se reconnecter. Un compte suspendu ne peut plus se connecter et ses équipes partagées disparaissent du lien, sans être effacées. Chaque action, et chaque rôle donné ou retiré en console, va au journal `admin_action`, où le rôle de l'API peut seulement ajouter une ligne, sans en choisir le numéro ni la date : ni modifier, ni effacer, ni antidater.
 - **Polices servies par le site** : aucune requête vers un service tiers, qui apprendrait chaque visite.
 - **Aucun envoi d'email** : l'adresse identifie le compte, elle n'est pas vérifiée. La confirmation d'adresse et la réinitialisation du mot de passe attendront un serveur d'envoi. Conséquence assumée : l'inscription dit qu'une adresse a déjà un compte (`409`), limitée à 5 essais par heure ; la connexion, elle, ne dit jamais si l'adresse existe.
 
@@ -262,8 +270,8 @@ pokedex/
 │   ├── api/                  API Symfony
 │   │   ├── config/           configuration des bundles, routes (/api, et les pages en production)
 │   │   ├── src/
-│   │   │   ├── Command/      commandes console (import PokéAPI)
-│   │   │   ├── Controller/   un dossier par domaine (Pokedex, Account, Team), réponses JSON ; Page/ hors de /api
+│   │   │   ├── Command/      commandes console (import PokéAPI, rôle de la base, administrateurs)
+│   │   │   ├── Controller/   un dossier par domaine (Pokedex, Account, Team, Admin), réponses JSON ; Page/ hors de /api
 │   │   │   ├── Dto/          saisies reçues par l'API, et leurs règles de validation
 │   │   │   ├── Entity/       entités Doctrine (Pokédex en lecture seule : seul l'import l'écrit)
 │   │   │   ├── Enum/         valeurs fermées : langues, nature de forme, catégorie de capacité…
@@ -273,9 +281,11 @@ pokedex/
 │   │   │   ├── Page/         titre, description, statut et liens de chaque adresse du front
 │   │   │   ├── Query/        lectures écrites en SQL, qui rendent du JSON
 │   │   │   ├── Repository/   requêtes en base
-│   │   │   ├── Security/     réponses JSON de la connexion, navigateurs mémorisés (empreintes, copie détectée)
+│   │   │   ├── Security/     réponses JSON de la connexion, navigateurs mémorisés, comptes suspendus
+│   │   │   │   └── TwoFactor/ codes TOTP, codes de secours, chiffrement de la clé, contrôle à la connexion
 │   │   │   ├── Service/      logique métier
-│   │   │   │   ├── Account/  inscription, changement d'email et de mot de passe, suppression
+│   │   │   │   ├── Account/  inscription, email, mot de passe, double authentification, suppression
+│   │   │   │   ├── Admin/    actions de l'administration, et leur journal
 │   │   │   │   ├── Archive/  export du Pokédex en un fichier, et son chargement
 │   │   │   │   ├── Import/   import du Pokédex : lecture par vagues, écriture en base
 │   │   │   │   ├── Media/    sources à traiter, et enregistrement des fichiers faits
@@ -291,7 +301,7 @@ pokedex/
 │       ├── scripts/          contrôles du front, et Lighthouse
 │       └── src/
 │           ├── app/          point d'entrée, routes, en-tête et pied de page
-│           ├── features/     une fonctionnalité par dossier : pokedex, pokemon, team, account, search
+│           ├── features/     une fonctionnalité par dossier : pokedex, pokemon, team, account, admin, search
 │           ├── shared/       client API, traductions, messages, composants réutilisables
 │           ├── styles/       styles globaux et variables de design
 │           └── test/         configuration des tests

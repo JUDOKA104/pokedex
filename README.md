@@ -1,6 +1,6 @@
 # Pokédex
 
-Un Pokédex complet, en français et en anglais : tous les Pokémon importés depuis [PokéAPI](https://pokeapi.co), une fiche par Pokémon, et des comptes pour composer, enregistrer et partager des équipes de six.
+Un Pokédex complet, en français et en anglais : tous les Pokémon importés depuis [PokéAPI](https://pokeapi.co), une fiche par Pokémon, et des comptes pour composer, enregistrer et partager des équipes de six, protégés au besoin par une double authentification. Une page d'administration suit les comptes et les équipes partagées.
 
 Projet fil rouge de la formation « Révisions JavaScript, PHP, Git et Docker » (IPSSI, décembre 2026), poussé plus loin que le sujet de départ.
 
@@ -27,6 +27,8 @@ docker compose up --detach --wait   # télécharge l'image, puis démarre Postgr
 Puis ouvrir http://localhost:8080 (`PORT=80` le sert sur http://localhost, si le port 80 est libre). Rien à régler : les mots de passe sont tirés au hasard au premier démarrage, et gardés dans un volume Docker. L'image [`judoka104/pokedex`](https://hub.docker.com/r/judoka104/pokedex) contient le site, l'API, les données et les médias ; `docker compose up --detach --wait --build` la construit depuis ce dépôt. `docker compose down` arrête le Pokédex (`--volumes` efface aussi la base).
 
 Sur une machine de dev, `.env` fait de `docker compose` la stack de dev : ajouter `--file compose.yaml` pour lancer la production. Mise en ligne, sécurité et publication de l'image : voir [docs/architecture.md](docs/architecture.md#production).
+
+Pour ouvrir l'administration (`/fr/admin`) à un compte déjà créé : `docker compose run --rm app console app:user:admin email` (`--revoke` retire le rôle ; en dev, `docker compose exec api php bin/console app:user:admin email`).
 
 ## Développer avec Docker
 
