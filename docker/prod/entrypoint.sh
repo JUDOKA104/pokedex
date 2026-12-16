@@ -1,5 +1,7 @@
 #!/bin/sh
 # Starts the Pokédex: prepares the database, then starts Apache, which runs PHP as www-data.
+# `console …` runs a command of Symfony instead, with the rights of the API, such as naming an administrator:
+# docker compose run --rm app console app:user:admin sacha@example.com
 # The secrets (compose.yaml) belong to root: the owner of the database changes the schema and the data, then
 # PHP gets the API role, which can only read the Pokédex and write the accounts. PHP never sees the owner's
 # password.
@@ -53,6 +55,12 @@ if [ "$1" = apache2-foreground ]; then
 
   DATABASE_URL=$(database_url pokedex_app "$app_password")
   export DATABASE_URL
+elif [ "$1" = console ]; then
+  shift
+  APP_SECRET=$(secret app-secret)
+  DATABASE_URL=$(database_url pokedex_app "$(secret database-app)")
+  export APP_SECRET DATABASE_URL
+  exec setpriv --reuid=www-data --regid=www-data --clear-groups php bin/console "$@"
 fi
 
 exec "$@"
