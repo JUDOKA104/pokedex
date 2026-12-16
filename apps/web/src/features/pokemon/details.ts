@@ -1,4 +1,4 @@
-import { request } from '@/shared/api/client'
+import { cachedPath, request } from '@/shared/api/client'
 import type { Locale, PokemonDetails } from '@/shared/api/types'
 
 const cache = new Map<string, Promise<PokemonDetails>>()
@@ -8,7 +8,7 @@ export function loadDetails(id: number, locale: Locale): Promise<PokemonDetails>
   const key = `${locale}/${id}`
   let details = cache.get(key)
   if (!details) {
-    details = request<PokemonDetails>(`/api/${locale}/pokemon/${id}`)
+    details = request<PokemonDetails>(cachedPath(`/api/${locale}/pokemon/${id}`))
     details.catch(() => cache.delete(key))
     cache.set(key, details)
   }

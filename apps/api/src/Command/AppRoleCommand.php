@@ -1,0 +1,68 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Command;
+
+use Doctrine\DBAL\Connection;
+use Symfony\Component\Console\Attribute\AsCommand;
+use Symfony\Component\Console\Command\Command;
+use Symfony\Component\Console\Style\SymfonyStyle;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
+
+#[AsCommand(
+    name: 'database:app-role',
+    description: 'Gives the API its own database role: it reads the Pokédex and writes only the accounts',
+    help: <<<'HELP'
+        Run by the owner of the database, after the migrations (docker/prod/entrypoint.sh). The password comes
+        from APP_DATABASE_PASSWORD, never from an argument, which any process of the machine could read.
+
+          <info>APP_DATABASE_PASSWORD=… php %command.full_name%</info>
+        HELP,
+)]
+final readonly class AppRoleCommand
+{
+    public const string ROLE = 'pokedex_app';
+
+    /** The tables the API writes while it answers; it only reads the others, and changes no schema. */
+    public const array WRITTEN_TABLES = ['app_user', 'team', 'team_member', 'user_session', 'cache_items'];
+
+    public function __construct(
+        private Connection $connection,
+        #[Autowire(env: 'default::APP_DATABASE_PASSWORD')]
+        private ?string $password,
+    ) {
+    }
+
+    public function __invoke(SymfonyStyle $io): int
+    {
+        if (null === $this->password || '' === $this->password) {
+            $io->error('Set the password of the role in APP_DATABASE_PASSWORD.');
+
+            return Command::INVALID;
+        }
+
+        $exists = false !== $this->connection->fetchOne('SELECT 1 FROM pg_roles WHERE rolname = ?', [self::ROLE]);
+        $role = $this->connection->quoteSingleIdentifier(self::ROLE);
+        $database = $this->connection->quoteSingleIdentifier($this->connection->getDatabase() ?? 'pokedex');
+
+        $this->connection->executeStatement(\sprintf('%s ROLE %s LOGIN PASSWORD %s', $exists ? 'ALTER' : 'CREATE', $role, $this->connection->quote($this->password)));
+        // A query that runs away cannot hold the database: the API answers in milliseconds.
+        $this->connection->executeStatement(\sprintf("ALTER ROLE %s SET statement_timeout = '10s'", $role));
+        // Granted again after each migration: a new table is readable at once, and nothing more.
+        foreach ([
+            'GRANT CONNECT ON DATABASE %2$s TO %1$s',
+            'GRANT USAGE ON SCHEMA public TO %1$s',
+            'REVOKE ALL ON ALL TABLES IN SCHEMA public FROM %1$s',
+            'GRANT SELECT ON ALL TABLES IN SCHEMA public TO %1$s',
+            'GRANT INSERT, UPDATE, DELETE ON %3$s TO %1$s',
+            'GRANT USAGE ON ALL SEQUENCES IN SCHEMA public TO %1$s',
+        ] as $statement) {
+            $this->connection->executeStatement(\sprintf($statement, $role, $database, implode(', ', self::WRITTEN_TABLES)));
+        }
+
+        $io->success(\sprintf('The role %s reads the Pokédex and writes %s.', self::ROLE, implode(', ', self::WRITTEN_TABLES)));
+
+        return Command::SUCCESS;
+    }
+}

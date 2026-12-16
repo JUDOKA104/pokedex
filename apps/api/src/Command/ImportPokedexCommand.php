@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Command;
 
+use App\Repository\SpeciesRepository;
 use App\Service\Import\ImportProgress;
 use App\Service\Import\PokedexImporter;
 use Symfony\Component\Console\Attribute\AsCommand;
@@ -21,12 +22,14 @@ use Symfony\Component\Console\Style\SymfonyStyle;
 
           <info>php %command.full_name%</info>             every species
           <info>php %command.full_name% --limit=151</info> the first 151 only
+          <info>php %command.full_name% --if-empty</info>  only if the Pokédex is empty, as at the first start
         HELP,
 )]
 final readonly class ImportPokedexCommand
 {
     public function __construct(
         private PokedexImporter $importer,
+        private SpeciesRepository $species,
     ) {
     }
 
@@ -34,11 +37,18 @@ final readonly class ImportPokedexCommand
         SymfonyStyle $io,
         #[Option('Number of species to import, from number 1 (all of them by default)')]
         ?int $limit = null,
+        #[Option('Import only if the Pokédex is empty')]
+        bool $ifEmpty = false,
     ): int {
         if (null !== $limit && $limit < 1) {
             $io->error('The limit must be a positive number.');
 
             return Command::INVALID;
+        }
+        if ($ifEmpty && !$this->species->isEmpty()) {
+            $io->note('The Pokédex is not empty: nothing imported.');
+
+            return Command::SUCCESS;
         }
 
         $io->title('PokéAPI import');

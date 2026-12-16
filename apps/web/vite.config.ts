@@ -65,7 +65,7 @@ export default defineConfig(({ mode }) => {
         '/api': env.API_PROXY_TARGET ?? 'http://localhost:8080',
         '/media': env.API_PROXY_TARGET ?? 'http://localhost:8080',
       },
-      // Set in Docker (compose.yaml): file changes from the host only reach the container by polling.
+      // Set in Docker (compose.dev.yaml): file changes from the host only reach the container by polling.
       watch: env.WATCH_POLLING === 'true' ? { usePolling: true, interval: 300 } : {},
       headers: SECURITY_HEADERS,
     },

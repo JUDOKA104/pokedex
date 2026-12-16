@@ -1,8 +1,9 @@
 
 # Made by the media pipeline (media/build.mjs, at the root of the repository).
 /public/media/
-# The archive of the Pokédex (bin/console pokedex:export).
-/data/
+# The archive of the Pokédex (bin/console pokedex:export). The folder stays, for the production image.
+/data/*
+!/data/README.md
 
 ###> symfony/framework-bundle ###
 /.env.local
