@@ -1,8 +1,9 @@
 # Development stack: PostgreSQL, the Symfony API behind Apache, and the React app on the Vite dev server.
-# Settings come from .env, which Git ignores: create it once with `node docker/init-env.mjs`.
+# Settings come from .env, which Git ignores: create it once with `node docker/init-env.mjs`. It also names
+# this file in COMPOSE_FILE, so that `docker compose` means this stack (compose.yaml is the production one).
 # Start the stack with `docker compose up --detach --wait`, then open http://localhost:5173.
 # The code is mounted from apps/: changes apply without rebuilding the images.
-name: pokedex
+name: pokedex-dev
 
 services:
   database:
@@ -26,7 +27,7 @@ services:
   api:
     image: pokedex-api:dev
     build:
-      context: docker/api
+      context: docker/dev/api
       # The image installs the dependencies listed in composer.lock.
       additional_contexts:
         api: apps/api
@@ -54,7 +55,7 @@ services:
   web:
     image: pokedex-web:dev
     build:
-      context: docker/web
+      context: docker/dev/web
       # The image installs the dependencies listed in package-lock.json.
       additional_contexts:
         web: apps/web

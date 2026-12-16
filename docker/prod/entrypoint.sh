@@ -1,0 +1,48 @@
+#!/bin/sh
+# Starts the Pokédex: prepares the database, then starts Apache, which runs PHP as www-data.
+# The secrets (compose.yaml) belong to root: the owner of the database changes the schema and the data, then
+# PHP gets the API role, which can only read the Pokédex and write the accounts. PHP never sees the owner's
+# password.
+set -eu
+
+SECRETS=/run/secrets/pokedex
+
+secret() {
+  if [ ! -s "$SECRETS/$1" ]; then
+    echo "Missing $SECRETS/$1: start the Pokédex with its compose.yaml, which creates the secrets." >&2
+    exit 1
+  fi
+  cat "$SECRETS/$1"
+}
+
+database_url() {
+  echo "postgresql://$1:$2@${DATABASE_HOST:-database}:5432/pokedex?serverVersion=18&charset=utf8"
+}
+
+if [ "$1" = apache2-foreground ]; then
+  APP_SECRET=$(secret app-secret)
+  app_password=$(secret database-app)
+  export APP_SECRET
+
+  # A console command as www-data, with the rights of the owner of the database.
+  as_owner() {
+    DATABASE_URL=$(database_url pokedex "$(secret database-owner)") \
+      setpriv --reuid=www-data --regid=www-data --clear-groups \
+      php -d memory_limit=1G bin/console --no-interaction "$@"
+  }
+
+  as_owner doctrine:migrations:migrate --allow-no-migration
+  APP_DATABASE_PASSWORD=$app_password as_owner database:app-role
+
+  # An empty Pokédex is filled from the archive of the image, or else from PokéAPI.
+  if [ -f data/pokedex.gz ]; then
+    as_owner pokedex:load --if-empty
+  elif ! as_owner pokeapi:import --if-empty; then
+    echo 'PokéAPI did not answer: the Pokédex stays empty until the next start.' >&2
+  fi
+
+  DATABASE_URL=$(database_url pokedex_app "$app_password")
+  export DATABASE_URL
+fi
+
+exec "$@"
