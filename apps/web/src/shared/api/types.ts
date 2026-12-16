@@ -205,6 +205,68 @@ export interface Account {
   email: string
   locale: Locale
   createdAt: string
+  twoFactor: boolean
+  /** The backup codes not used yet, while two-factor sign-in is on. */
+  backupCodes: number
+  /** Shows the administration; the API checks the role on each of its requests. */
+  admin: boolean
+}
+
+/** A first step of two-factor sign-in: the key, to type into the app, and the address its QR code holds. */
+export interface TwoFactorSetUp {
+  secret: string
+  uri: string
+}
+
+/** A page of a list of the administration, the latest first. */
+export interface AdminPage<T> {
+  items: T[]
+  total: number
+  page: number
+  pageSize: number
+}
+
+export interface AdminStats {
+  accounts: number
+  newThisWeek: number
+  activeThisWeek: number
+  twoFactor: number
+  suspended: number
+  admins: number
+  teams: number
+  sharedTeams: number
+}
+
+export interface AdminAccount {
+  id: number
+  email: string
+  createdAt: string
+  lastSignedInAt: string | null
+  admin: boolean
+  twoFactor: boolean
+  suspended: boolean
+  teams: number
+}
+
+export interface AdminSharedTeam {
+  id: string
+  name: string
+  owner: string
+  ownerSuspended: boolean
+  members: number[]
+  shareToken: string
+  updatedAt: string
+}
+
+export interface AdminAction {
+  /** The email of the administrator, or "console". */
+  admin: string
+  kind: string
+  /** The email of the account, or of the owner of the team. */
+  target: string
+  /** The name of the team, for a link taken down. */
+  detail: string | null
+  createdAt: string
 }
 
 export interface Team {

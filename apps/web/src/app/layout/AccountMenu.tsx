@@ -1,4 +1,10 @@
-import { SignInIcon, SignOutIcon, UserCircleIcon, UsersThreeIcon } from '@phosphor-icons/react'
+import {
+  GaugeIcon,
+  SignInIcon,
+  SignOutIcon,
+  UserCircleIcon,
+  UsersThreeIcon,
+} from '@phosphor-icons/react'
 import { useEffect, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router'
 import { signOut, useAccount } from '@/features/account/session'
@@ -82,6 +88,12 @@ export function AccountMenu() {
             <UsersThreeIcon size={18} weight="duotone" aria-hidden />
             {t.nav.myTeams}
           </Link>
+          {account.admin && (
+            <Link to={path('/admin')} onClick={() => setOpen(false)}>
+              <GaugeIcon size={18} weight="duotone" aria-hidden />
+              {t.nav.admin}
+            </Link>
+          )}
           <button type="button" onClick={leave}>
             <SignOutIcon size={18} weight="duotone" aria-hidden />
             {t.nav.signOut}

@@ -45,6 +45,11 @@ function pages(locale: Locale): RouteObject[] {
     { path: 'login', element: <AuthPage key="signIn" mode="signIn" /> },
     { path: 'register', element: <AuthPage key="signUp" mode="signUp" /> },
     { path: 'account', Component: AccountPage },
+    // Loaded apart: only administrators open it.
+    {
+      path: 'admin',
+      lazy: async () => ({ Component: (await import('@/features/admin/AdminPage')).AdminPage }),
+    },
     { path: 'legal', element: <LegalPage key="notice" page="notice" /> },
     { path: 'privacy', element: <LegalPage key="privacy" page="privacy" /> },
     {
