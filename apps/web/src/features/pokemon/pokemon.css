@@ -639,6 +639,11 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* On the tinted card of the current Pokémon, the faint ink would fall under the contrast of 4.5:1. */
+.evolution-card[aria-current='page'] small {
+  color: var(--ink2);
+}
+
 .condition {
   display: flex;
   flex-wrap: wrap;
@@ -863,8 +868,14 @@
     flex: none;
   }
 
+  /* Only the sprite shows: the name stays for screen readers. */
   .neighbours a > span {
-    display: none;
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
   }
 
   .neighbours a,
