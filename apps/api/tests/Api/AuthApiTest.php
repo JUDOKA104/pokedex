@@ -85,6 +85,15 @@ final class AuthApiTest extends ApiTestCase
         self::assertResponseHasHeader('Retry-After');
     }
 
+    public function testInvalidAttemptsCountTowardsTheLimitToo(): void
+    {
+        for ($attempt = 1; $attempt <= 5; ++$attempt) {
+            self::assertProblem(422, 'invalid_input', $this->request('POST', '/api/auth/register', ['email' => 'not an email', 'password' => self::PASSWORD]));
+        }
+
+        self::assertProblem(429, 'too_many_requests', $this->request('POST', '/api/auth/register', ['email' => 'sacha@example.com', 'password' => self::PASSWORD]));
+    }
+
     public function testAnotherSiteCannotWriteToTheApi(): void
     {
         $this->register();
@@ -99,5 +108,22 @@ final class AuthApiTest extends ApiTestCase
         self::assertProblem(415, 'unsupported_media_type', self::decode((string) $this->client->getResponse()->getContent()));
 
         self::assertSame('sacha@example.com', $this->signedInEmail());
+    }
+
+    /**
+     * The router decodes the address: /%61pi/ is /api/. A form of another site that writes the address so
+     * must meet the same locks, or it could sign the visitor into an account of the attacker.
+     */
+    public function testAnEncodedAddressDoesNotGetPastTheLocks(): void
+    {
+        $form = ['email' => 'attacker@example.com', 'password' => self::PASSWORD, 'locale' => 'fr'];
+
+        $this->client->request('POST', '/%61pi/auth/register', $form, server: ['HTTP_SEC_FETCH_SITE' => 'cross-site']);
+        self::assertProblem(403, 'cross_site_request', self::decode((string) $this->client->getResponse()->getContent()));
+
+        $this->client->request('POST', '/%61pi/auth/register', $form, server: ['HTTP_SEC_FETCH_SITE' => 'same-origin']);
+        self::assertProblem(415, 'unsupported_media_type', self::decode((string) $this->client->getResponse()->getContent()));
+
+        self::assertNull($this->signedInEmail());
     }
 }

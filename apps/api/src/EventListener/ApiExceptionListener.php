@@ -34,7 +34,8 @@ final readonly class ApiExceptionListener
 
     public function __invoke(ExceptionEvent $event): void
     {
-        if (!str_starts_with($event->getRequest()->getPathInfo(), '/api/')) {
+        // Decoded as the router reads it: /%61pi/ is an address of the API too.
+        if (!str_starts_with(rawurldecode($event->getRequest()->getPathInfo()), '/api/')) {
             return;
         }
 

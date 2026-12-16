@@ -17,7 +17,9 @@ use Symfony\Component\HttpKernel\KernelEvents;
  * send JSON, which another site cannot send without the browser asking the API first (CORS), and being refused.
  * With the SameSite cookies, that makes three locks.
  *
- * Runs before the firewall: a forged sign-in attempt is refused too.
+ * Runs before the firewall: a forged sign-in attempt is refused too. It guards every write, whatever its
+ * address: the router decodes it (/%61pi/ is /api/), a test of the address as written would let one through.
+ * The pages only answer GET and HEAD.
  */
 #[AsEventListener(KernelEvents::REQUEST, priority: 16)]
 final readonly class SameOriginListener
@@ -27,7 +29,7 @@ final readonly class SameOriginListener
     public function __invoke(RequestEvent $event): void
     {
         $request = $event->getRequest();
-        if (!$event->isMainRequest() || !str_starts_with($request->getPathInfo(), '/api/') || \in_array($request->getMethod(), self::SAFE_METHODS, true)) {
+        if (!$event->isMainRequest() || \in_array($request->getMethod(), self::SAFE_METHODS, true)) {
             return;
         }
 

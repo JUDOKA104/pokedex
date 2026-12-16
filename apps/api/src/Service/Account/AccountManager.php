@@ -10,6 +10,7 @@ use App\Dto\Registration;
 use App\Entity\User;
 use App\Http\ApiException;
 use App\Repository\UserRepository;
+use App\Security\RememberedBrowsers;
 use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\DependencyInjection\Attribute\Target;
@@ -26,16 +27,17 @@ final readonly class AccountManager
         private EntityManagerInterface $entityManager,
         private UserRepository $users,
         private UserPasswordHasherInterface $hasher,
-        #[Target('registration')]
-        private RateLimiterFactoryInterface $registrationLimiter,
         #[Target('account')]
         private RateLimiterFactoryInterface $accountLimiter,
+        private RememberedBrowsers $rememberedBrowsers,
     ) {
     }
 
-    public function register(Registration $registration, string $clientIp): User
+    /**
+     * The attempt was counted before (RegistrationLimitListener): its content was checked after.
+     */
+    public function register(Registration $registration): User
     {
-        self::consume($this->registrationLimiter, $clientIp);
         $this->assertEmailIsFree($registration->email);
 
         $user = new User($registration->email, '', $registration->locale);
@@ -45,6 +47,9 @@ final readonly class AccountManager
         return $user;
     }
 
+    /**
+     * The remembered browsers of the account are signed out (they are kept under the former email).
+     */
     public function changeEmail(User $user, EmailChange $change): void
     {
         $this->confirmPassword($user, $change->password);
@@ -52,23 +57,30 @@ final readonly class AccountManager
             return;
         }
         $this->assertEmailIsFree($change->email);
+        $formerEmail = $user->email;
         $user->changeEmail($change->email);
         $this->save($user);
+        $this->rememberedBrowsers->forget($formerEmail);
     }
 
+    /**
+     * The remembered browsers of the account are signed out: whoever knew the former password is too.
+     */
     public function changePassword(User $user, PasswordChange $change): void
     {
         $this->confirmPassword($user, $change->currentPassword);
         $user->changePassword($this->hasher->hashPassword($user, $change->newPassword));
         $this->entityManager->flush();
+        $this->rememberedBrowsers->forget($user->email);
     }
 
     /**
-     * Deletes the account and, with it, its teams.
+     * Deletes the account and, with it, its teams and its remembered browsers.
      */
     public function delete(User $user, string $password): void
     {
         $this->confirmPassword($user, $password);
+        $this->rememberedBrowsers->forget($user->email);
         $this->entityManager->remove($user);
         $this->entityManager->flush();
     }

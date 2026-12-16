@@ -39,7 +39,7 @@ final readonly class TeamController
     }
 
     #[Route('/teams', name: 'team_create', methods: ['POST'])]
-    public function create(#[CurrentUser] User $user, #[MapRequestPayload] TeamInput $input): Response
+    public function create(#[CurrentUser] User $user, #[MapRequestPayload(acceptFormat: 'json')] TeamInput $input): Response
     {
         $team = $this->manager->create($user, $input);
 
@@ -55,7 +55,7 @@ final readonly class TeamController
     }
 
     #[Route('/teams/{id}', name: 'team_update', methods: ['PUT'])]
-    public function update(#[CurrentUser] User $user, string $id, #[MapRequestPayload] TeamInput $input): Response
+    public function update(#[CurrentUser] User $user, string $id, #[MapRequestPayload(acceptFormat: 'json')] TeamInput $input): Response
     {
         $team = $this->manager->find($user, $id);
         $this->manager->update($team, $input);

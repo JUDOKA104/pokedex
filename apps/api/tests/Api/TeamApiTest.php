@@ -57,6 +57,20 @@ final class TeamApiTest extends ApiTestCase
         self::assertSame(['duplicate_species'], $violations['members[2]']);
     }
 
+    /**
+     * A huge list costs one check and one error, not one per item: no worker spends its time on it.
+     */
+    public function testAnOversizedTeamIsRefusedAtOnce(): void
+    {
+        $violations = self::violations($this->request('POST', '/api/teams', ['name' => 'Kanto', 'members' => array_fill(0, 20000, 1)]));
+        self::assertSame(['members'], array_keys($violations));
+        self::assertSame(['too_many'], $violations['members']);
+
+        // Beyond what PostgreSQL stores: an invalid identifier, not a crash.
+        $violations = self::violations($this->request('POST', '/api/teams', ['name' => 'Kanto', 'members' => [40000]]));
+        self::assertSame(['not_in_range'], $violations['members[0]']);
+    }
+
     public function testATeamOfAnotherAccountDoesNotExistForYou(): void
     {
         $id = self::id($this->request('POST', '/api/teams', ['name' => 'Kanto', 'members' => [1]]));

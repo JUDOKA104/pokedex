@@ -4,3 +4,8 @@ cache:
         # The counters of the rate limiters live in PostgreSQL: shared by every container of the API.
         cache.limits:
             adapters: cache.adapter.doctrine_dbal
+        # The former token of each remembered browser, for a minute (HashedRememberMeTokens): in PostgreSQL too,
+        # where it expires, shared by every container.
+        cache.remember_me:
+            adapters: cache.adapter.doctrine_dbal
+            default_lifetime: 60

@@ -25,7 +25,7 @@ final readonly class AppRoleCommand
     public const string ROLE = 'pokedex_app';
 
     /** The tables the API writes while it answers; it only reads the others, and changes no schema. */
-    public const array WRITTEN_TABLES = ['app_user', 'team', 'team_member', 'user_session', 'cache_items'];
+    public const array WRITTEN_TABLES = ['app_user', 'team', 'team_member', 'user_session', 'rememberme_token', 'cache_items'];
 
     public function __construct(
         private Connection $connection,
@@ -40,6 +40,11 @@ final readonly class AppRoleCommand
             $io->error('Set the password of the role in APP_DATABASE_PASSWORD.');
 
             return Command::INVALID;
+        }
+
+        // compose.yaml creates an owner without these rights; a database created before keeps its superuser.
+        if (1 === $this->connection->fetchOne('SELECT rolsuper::int FROM pg_roles WHERE rolname = current_user')) {
+            $io->warning('The owner of the database is a superuser: harmless on a developer\'s machine, not online. `docker compose down --volumes` creates the production database again, with an owner that is not.');
         }
 
         $exists = false !== $this->connection->fetchOne('SELECT 1 FROM pg_roles WHERE rolname = ?', [self::ROLE]);

@@ -2,6 +2,9 @@
 # see https://symfony.com/doc/current/reference/configuration/framework.html
 framework:
     secret: '%env(APP_SECRET)%'
+    # Who may list what is decided by the app in every environment (X-Robots-Tag: SecurityHeadersListener for
+    # the API, PageController for the pages), not hidden by Symfony outside production.
+    disallow_search_engine_index: false
 
     # Started only when a request reads or writes it: an anonymous visitor gets no cookie.
     # Stored in PostgreSQL, so that the API keeps no state of its own and can run in several containers.

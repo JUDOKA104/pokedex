@@ -31,11 +31,18 @@ security:
                 interval: '15 minutes'
                 cache_pool: cache.limits
             remember_me:
-                name: pokedex_remember
+                name: '%app.remember_me_cookie%'
                 secret: '%kernel.secret%'
                 lifetime: 2592000
                 samesite: lax
                 remember_me_parameter: remember
+                # Each remembered browser is a row of rememberme_token: signing out deletes it, and its value
+                # changes as it is used. A copied cookie then stops at the sign-out, and one used after its
+                # owner signs every browser of the account out (RememberMeTheftListener). The sessions the cookie
+                # opened end with it (RememberedSessionListener). The table keeps fingerprints, never a cookie
+                # (HashedRememberMeTokens).
+                token_provider: App\Security\HashedRememberMeTokens
+                token_verifier: App\Security\HashedRememberMeTokens
                 # A new password or email signs out every remembered browser.
                 signature_properties: [password, email]
             logout:
@@ -51,7 +58,6 @@ when@prod:
             api:
                 # HTTPS only, for this host only: what the __Host- prefix makes the browser check.
                 remember_me:
-                    name: __Host-pokedex_remember
                     secure: true
 
 when@test:
