@@ -58,6 +58,21 @@
   color: var(--ink3);
 }
 
+.crumbs ol li:first-child {
+  flex: none;
+}
+
+.crumbs ol a {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 32px;
+}
+
+.crumb-back {
+  display: none;
+}
+
 .crumbs ol a:hover {
   color: var(--ink);
 }
@@ -152,10 +167,15 @@
   text-wrap: pretty;
 }
 
-.detail-actions {
+.detail-actions,
+.detail-action-pair {
   display: flex;
   flex-wrap: wrap;
   gap: 10px;
+}
+
+.detail-action-pair:empty {
+  display: none;
 }
 
 .facts {
@@ -186,7 +206,6 @@
 .form-origin {
   display: grid;
   gap: 10px;
-  max-width: 760px;
   padding: 16px 18px;
   border: 1px solid color-mix(in srgb, var(--tc) 45%, var(--line));
   border-radius: var(--radius);
@@ -206,6 +225,7 @@
 }
 
 .form-origin p {
+  max-width: 75ch;
   margin: 0;
   color: #cdd3dc;
   font-size: 14.5px;
@@ -346,6 +366,8 @@
   padding: 2px 2px 10px;
   display: flex;
   gap: 10px;
+  /* Holds its hidden texts for screen readers: they would widen the page. */
+  position: relative;
   overflow-x: auto;
   scroll-snap-type: x mandatory;
   scrollbar-width: thin;
@@ -354,6 +376,25 @@
 
 .forms-rail li {
   flex: none;
+}
+
+/* More forms on one side or the other: that edge fades. */
+.forms-rail[data-more-end] {
+  mask-image: linear-gradient(90deg, #000 calc(100% - 64px), rgb(0 0 0 / 10%));
+}
+
+.forms-rail[data-more-start] {
+  mask-image: linear-gradient(90deg, rgb(0 0 0 / 10%), #000 64px);
+}
+
+.forms-rail[data-more-start][data-more-end] {
+  mask-image: linear-gradient(
+    90deg,
+    rgb(0 0 0 / 10%),
+    #000 64px,
+    #000 calc(100% - 64px),
+    rgb(0 0 0 / 10%)
+  );
 }
 
 .forms-rail a {
@@ -392,7 +433,11 @@
   object-fit: contain;
 }
 
+/* Two lines kept for every name: the badges below stay on one line from card to card. */
 .forms-rail b {
+  display: grid;
+  place-items: center;
+  min-height: calc(2 * 1.25em);
   font: 600 13.5px/1.25 var(--display);
 }
 
@@ -511,6 +556,7 @@
 }
 
 .stats-same {
+  max-width: 75ch;
   margin: 16px 0 0;
   color: var(--ink2);
   font-size: 14px;
@@ -580,6 +626,8 @@
   display: flex;
   align-items: center;
   gap: 10px;
+  /* Holds its hidden texts for screen readers: they would widen the page. */
+  position: relative;
   overflow-x: auto;
   padding-bottom: 6px;
 }
@@ -661,6 +709,11 @@
   gap: 2px;
 }
 
+/* A part reads as text: a long one wraps after its separator, never leaving it alone at the start. */
+.condition-part {
+  display: block;
+}
+
 .condition img {
   width: 24px;
   height: 24px;
@@ -683,11 +736,20 @@
   color: var(--ink2);
 }
 
+/*
+ * The species, an arrow, then its forms: side by side when they all fit, else one under the other, the
+ * arrow pointing at the whole list. Never two forms over one (a switch on the width of the list, with
+ * --forms the number of forms and 250px the width of a card).
+ */
 .battle-group {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: auto auto minmax(0, 1fr);
   align-items: center;
   gap: 10px;
+}
+
+.battle-base {
+  justify-self: start;
 }
 
 .battle-base {
@@ -717,16 +779,129 @@
   list-style: none;
   margin: 0;
   padding: 0;
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: repeat(
+    auto-fill,
+    minmax(clamp(100% / (var(--forms) + 1) + 1px, (var(--forms) * 260px - 100%) * 999, 100%), 1fr)
+  );
   gap: 10px;
+  /* A card keeps the width of a card on a wide screen. */
+  max-width: calc(var(--forms) * 340px + (var(--forms) - 1) * 10px);
+}
+
+.battle-group li {
+  display: grid;
 }
 
 .battle-group .badge {
   margin-top: 4px;
 }
 
-/* Eevee and its eight evolutions: a fan rather than a long row. */
+/*
+ * The family as a tree: one column per stage, as wide as its widest card; each branch on its row, a
+ * Pokémon across the rows of its branches. Centred: on a wide screen the cards keep their size.
+ */
+.evolution-panel {
+  container: evolution / inline-size;
+}
+
+.evolution.tree {
+  display: grid;
+  grid-template-columns: repeat(var(--stages), max-content);
+  justify-content: center;
+  align-items: center;
+  gap: 10px 0;
+}
+
+.evolution-step {
+  display: flex;
+  align-items: center;
+  grid-column: calc(var(--stage) + 1);
+  grid-row: calc(var(--row) + 1) / span var(--span);
+}
+
+.evolution-step .evolution-arrow {
+  width: 44px;
+}
+
+.evolution-step .evolution-card {
+  flex: 1;
+}
+
+.evolution-arrow .down {
+  display: none;
+}
+
+/*
+ * Narrower than the stages side by side (three need about 740px, two about 480px, measured on the panel):
+ * a list, each evolution under its Pokémon, set in by its stage, the arrow bent down and to the right.
+ */
+@container evolution (max-width: 759px) {
+  .evolution.tree[data-stages='3'] {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+    overflow: visible;
+  }
+}
+
+@container evolution (max-width: 499px) {
+  .evolution.tree {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+    overflow: visible;
+  }
+
+  .evolution-card {
+    min-width: 0;
+  }
+}
+
+@container evolution (max-width: 759px) {
+  .evolution.tree[data-stages='3'] .evolution-step {
+    margin-left: max(0px, (var(--stage) - 1) * 28px);
+  }
+
+  .evolution.tree[data-stages='3'] .evolution-arrow {
+    width: 28px;
+  }
+
+  .evolution.tree[data-stages='3'] .evolution-arrow .across {
+    display: none;
+  }
+
+  .evolution.tree[data-stages='3'] .evolution-arrow .down {
+    display: block;
+  }
+}
+
+@container evolution (max-width: 499px) {
+  .evolution.tree .evolution-step {
+    margin-left: max(0px, (var(--stage) - 1) * 28px);
+  }
+
+  .evolution.tree .evolution-arrow {
+    width: 28px;
+  }
+
+  .evolution.tree .evolution-arrow .across {
+    display: none;
+  }
+
+  .evolution.tree .evolution-arrow .down {
+    display: block;
+  }
+}
+
+/* Pointing down in the fan: the arrow turns, not its box, which would cross the cards. */
+.evolution.fan .evolution-arrow svg {
+  rotate: 90deg;
+}
+
+/* Eevee and its eight evolutions: a fan rather than a long row, in even rows (four by two, two by four). */
 .evolution.fan {
   flex-direction: column;
   align-items: stretch;
@@ -737,13 +912,25 @@
   grid-template-columns: repeat(auto-fill, minmax(min(250px, 100%), 1fr));
 }
 
+.evolution.fan .evolution-column[data-count='8'] {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+@container evolution (max-width: 1029px) {
+  .evolution.fan .evolution-column[data-count='8'] {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@container evolution (max-width: 499px) {
+  .evolution.fan .evolution-column[data-count='8'] {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
 .evolution.fan .evolution-column:first-child {
   grid-template-columns: minmax(0, 320px);
   justify-content: center;
-}
-
-.evolution.fan .evolution-arrow {
-  transform: rotate(90deg);
 }
 
 .abilities {
@@ -771,6 +958,7 @@
 }
 
 .abilities p {
+  max-width: 75ch;
   margin: 6px 0 0;
   color: var(--ink2);
   font-size: 14.5px;
@@ -858,10 +1046,19 @@
     min-width: 0;
   }
 
-  .crumbs [aria-current] {
+  /* The name is the title just below: the trail becomes a way back to the list, beside the neighbours. */
+  .crumbs [aria-current],
+  .crumbs ol > svg {
+    position: absolute;
+    width: 1px;
+    height: 1px;
     overflow: hidden;
+    clip-path: inset(50%);
     white-space: nowrap;
-    text-overflow: ellipsis;
+  }
+
+  .crumb-back {
+    display: block;
   }
 
   .neighbours {
@@ -913,30 +1110,16 @@
     gap: 8px;
   }
 
-  .evolution {
-    flex-direction: column;
-    align-items: stretch;
-    overflow: visible;
-  }
-
-  .evolution-arrow {
-    transform: rotate(90deg);
-  }
-
-  .evolution-card {
-    min-width: 0;
-  }
-
   .battle-group {
-    flex-direction: column;
-    align-items: stretch;
+    grid-template-columns: minmax(0, 1fr);
   }
 
-  .battle-base {
-    align-self: flex-start;
+  .battle-group .evolution-arrow {
+    justify-self: start;
+    padding-left: 18px;
   }
 
-  .battle-group ul {
-    flex-direction: column;
+  .battle-group .evolution-arrow svg {
+    rotate: 90deg;
   }
 }

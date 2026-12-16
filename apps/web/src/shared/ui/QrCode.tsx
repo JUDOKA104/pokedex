@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import './qr-code.css'
 
 interface Props {
   value: string

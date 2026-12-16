@@ -1,4 +1,5 @@
 import { ArrowRightIcon } from '@phosphor-icons/react'
+import type { CSSProperties } from 'react'
 import { Link } from 'react-router'
 import { stillSprite } from '@/features/pokedex/display'
 import { usePokedex } from '@/features/pokedex/pokedex'
@@ -44,7 +45,7 @@ export function BattleForms({ details, entry, shiny }: Props) {
           <span className="evolution-arrow" aria-hidden>
             <ArrowRightIcon size={18} weight="bold" />
           </span>
-          <ul>
+          <ul style={{ '--forms': forms.length } as CSSProperties}>
             {forms.map(({ form, entry: battle }) => (
               <li key={form.id}>
                 <BattleCard

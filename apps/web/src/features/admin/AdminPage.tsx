@@ -1,5 +1,6 @@
 import { useEffect } from 'react'
-import { Navigate, useSearchParams } from 'react-router'
+import { useSearchParams } from 'react-router'
+import { NotFound } from '@/app/layout/RouteError'
 import { useAccount } from '@/features/account/session'
 import { useI18n } from '@/shared/i18n/i18n'
 import { AdminAccounts } from './AdminAccounts'
@@ -12,12 +13,19 @@ const SECTIONS = ['overview', 'accounts', 'shared', 'journal'] as const
 type Section = (typeof SECTIONS)[number]
 
 /**
- * The administration, for the accounts with the role (given from the console). Loaded apart from the rest
- * of the app: no other visitor downloads it. The section is in the address, kept on reload.
+ * The administration, for the accounts with the role (given from the console). To anyone else, signed in
+ * or not, the address does not exist: the page of an unknown address, as the server and the API answer.
+ * Loaded apart from the rest of the app, only when its address is opened; its code holds no data. The
+ * section is in the address, kept on reload.
  */
 export function AdminPage() {
-  const { t, path } = useI18n()
   const account = useAccount()
+
+  return account?.admin ? <Administration /> : <NotFound />
+}
+
+function Administration() {
+  const { t } = useI18n()
   const [params, setParams] = useSearchParams()
   const asked = params.get('section')
   const section: Section = SECTIONS.find((name) => name === asked) ?? 'overview'
@@ -25,20 +33,6 @@ export function AdminPage() {
   useEffect(() => {
     document.title = `${t.admin.kicker} · Pokédex`
   }, [t])
-
-  if (!account) {
-    return <Navigate to={`${path('/login')}?next=${encodeURIComponent(path('/admin'))}`} replace />
-  }
-  if (!account.admin) {
-    return (
-      <div className="container admin-page">
-        <h1>{t.admin.kicker}</h1>
-        <p className="alert" role="alert">
-          {t.errors.codes.forbidden}
-        </p>
-      </div>
-    )
-  }
 
   return (
     <div className="container admin-page">

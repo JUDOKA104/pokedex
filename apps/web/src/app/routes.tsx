@@ -1,6 +1,7 @@
 import { data, redirect, type LoaderFunctionArgs, type RouteObject } from 'react-router'
 import { AccountPage } from '@/features/account/AccountPage'
 import { AuthPage } from '@/features/account/AuthPage'
+import { ComparePage } from '@/features/compare/ComparePage'
 import { loadSession } from '@/features/account/session'
 import { LegalPage } from '@/features/legal/LegalPage'
 import { PokedexPage } from '@/features/pokedex/list/PokedexPage'
@@ -41,11 +42,31 @@ function pages(locale: Locale): RouteObject[] {
       Component: PokemonPage,
     },
     { path: 'team', Component: TeamPage },
+    { path: 'compare', Component: ComparePage },
+    // The games load apart: browsing the Pokédex does not need them.
+    {
+      path: 'encounter',
+      lazy: async () => ({
+        Component: (await import('@/features/encounter/EncounterPage')).EncounterPage,
+      }),
+    },
+    {
+      path: 'encounter/wild',
+      lazy: async () => ({ Component: (await import('@/features/encounter/WildPage')).WildPage }),
+    },
+    {
+      path: 'encounter/duel',
+      lazy: async () => ({ Component: (await import('@/features/encounter/DuelPage')).DuelPage }),
+    },
+    {
+      path: 'encounter/meet',
+      lazy: async () => ({ Component: (await import('@/features/encounter/MeetPage')).MeetPage }),
+    },
     { path: 'team/shared/:token', loader: sharedTeamLoader, Component: SharedTeamPage },
     { path: 'login', element: <AuthPage key="signIn" mode="signIn" /> },
     { path: 'register', element: <AuthPage key="signUp" mode="signUp" /> },
     { path: 'account', Component: AccountPage },
-    // Loaded apart: only administrators open it.
+    // Loaded apart, when its address is opened. To anyone but an administrator, an unknown address.
     {
       path: 'admin',
       lazy: async () => ({ Component: (await import('@/features/admin/AdminPage')).AdminPage }),

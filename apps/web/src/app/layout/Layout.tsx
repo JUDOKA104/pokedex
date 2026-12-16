@@ -3,6 +3,7 @@ import { Outlet, ScrollRestoration, useNavigation, useRevalidator } from 'react-
 import { CommandPalette } from '@/features/search/CommandPalette'
 import { usePaletteShortcut } from '@/features/search/palette'
 import { useI18n } from '@/shared/i18n/i18n'
+import { OfflineBanner } from '@/shared/offline/OfflineBanner'
 import { Toaster } from '@/shared/toast/Toaster'
 import { Footer } from './Footer'
 import { Header } from './Header'
@@ -26,6 +27,7 @@ export function Layout() {
       </a>
       {busy && <div className="loading-bar" role="progressbar" aria-label={t.common.loading} />}
       <Header />
+      <OfflineBanner />
       <main id="content" tabIndex={-1}>
         <Outlet />
       </main>

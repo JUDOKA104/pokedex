@@ -1,5 +1,5 @@
-import { ArrowRightIcon } from '@phosphor-icons/react'
-import { Fragment } from 'react'
+import { ArrowElbowDownRightIcon, ArrowRightIcon } from '@phosphor-icons/react'
+import { type CSSProperties, Fragment } from 'react'
 import { Link } from 'react-router'
 import { stillSprite } from '@/features/pokedex/display'
 import { usePokedex } from '@/features/pokedex/pokedex'
@@ -8,7 +8,7 @@ import { useI18n } from '@/shared/i18n/i18n'
 import { dexNumber } from '@/shared/lib/text'
 import { BattleForms } from './BattleForms'
 import { describeEvolution } from './describeEvolution'
-import { evolutionColumns, type EvolutionNode } from './evolution'
+import { evolutionColumns, type EvolutionNode, evolutionTree } from './evolution'
 
 interface Props {
   details: PokemonDetails
@@ -33,14 +33,14 @@ export function EvolutionPanel({ details, entry, shiny }: Props) {
   const fan = columns.some((column) => column.length > 3)
 
   return (
-    <section className="panel" aria-labelledby="evolution-title">
+    <section className="panel evolution-panel" aria-labelledby="evolution-title">
       <div className="panel-head">
         <h2 id="evolution-title">{t.detail.evolution}</h2>
       </div>
       {nodes.length < 2 ? (
         <p className="solo">{t.detail.noEvolution}</p>
-      ) : (
-        <div className={`evolution${fan ? ' fan' : ''}`}>
+      ) : fan ? (
+        <div className="evolution fan">
           {columns.map((column, index) => (
             <Fragment key={column[0]!.entry.id}>
               {index > 0 && (
@@ -48,7 +48,7 @@ export function EvolutionPanel({ details, entry, shiny }: Props) {
                   <ArrowRightIcon size={20} weight="bold" />
                 </span>
               )}
-              <div className="evolution-column">
+              <div className="evolution-column" data-count={column.length}>
                 {column.map((node) => (
                   <EvolutionCard
                     key={node.entry.id}
@@ -61,9 +61,52 @@ export function EvolutionPanel({ details, entry, shiny }: Props) {
             </Fragment>
           ))}
         </div>
+      ) : (
+        <EvolutionTree details={details} current={current} shiny={shiny} />
       )}
       <BattleForms details={details} entry={entry} shiny={shiny} />
     </section>
+  )
+}
+
+/**
+ * The family as a tree: each branch on its row, an arrow from each Pokémon to each of its evolutions.
+ * In a narrow panel, a list where each evolution stands under its Pokémon, set in by its stage.
+ */
+function EvolutionTree({
+  details,
+  current,
+  shiny,
+}: {
+  details: PokemonDetails
+  current: number | undefined
+  shiny: boolean
+}) {
+  const pokedex = usePokedex()
+  const { steps, stages } = evolutionTree(details, pokedex)
+
+  return (
+    <div
+      className="evolution tree"
+      data-stages={stages}
+      style={{ '--stages': stages } as CSSProperties}
+    >
+      {steps.map(({ node, stage, row, span }) => (
+        <div
+          key={node.entry.id}
+          className="evolution-step"
+          style={{ '--stage': stage, '--row': row, '--span': span } as CSSProperties}
+        >
+          {stage > 0 && (
+            <span className="evolution-arrow" aria-hidden>
+              <ArrowRightIcon className="across" size={20} weight="bold" />
+              <ArrowElbowDownRightIcon className="down" size={20} weight="bold" />
+            </span>
+          )}
+          <EvolutionCard node={node} current={node.entry.id === current} shiny={shiny} />
+        </div>
+      ))}
+    </div>
   )
 }
 
@@ -101,26 +144,25 @@ function EvolutionCard({
         <b>{node.entry.names[locale]}</b>
         {ways.length > 0 && (
           <span className="condition">
-            {ways.map((parts, way) => (
-              <Fragment key={way}>
-                {way > 0 && <span aria-hidden> / </span>}
-                {parts.map((part, index) => (
-                  <Fragment key={index}>
-                    {index > 0 && <span aria-hidden>·</span>}
-                    {'item' in part ? (
-                      <span className="condition-item">
-                        {part.item.sprite && (
-                          <img src={part.item.sprite} alt="" width={24} height={24} />
-                        )}
-                        {part.item.name}
-                      </span>
-                    ) : (
-                      <span>{part.text}</span>
-                    )}
-                  </Fragment>
-                ))}
-              </Fragment>
-            ))}
+            {/* A separator goes with the part it comes before: a line never ends with one. */}
+            {ways.map((parts, way) =>
+              parts.map((part, index) => (
+                <span key={`${way}-${index}`} className="condition-part">
+                  {way > 0 && index === 0 && <span aria-hidden>/ </span>}
+                  {index > 0 && <span aria-hidden>· </span>}
+                  {'item' in part ? (
+                    <span className="condition-item">
+                      {part.item.sprite && (
+                        <img src={part.item.sprite} alt="" width={24} height={24} />
+                      )}
+                      {part.item.name}
+                    </span>
+                  ) : (
+                    part.text
+                  )}
+                </span>
+              )),
+            )}
           </span>
         )}
       </span>
