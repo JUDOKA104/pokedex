@@ -13,7 +13,7 @@ Navigateur ──► Apache ──┬─► /         fichiers du front React (b
 - Le front ne parle qu'à notre API, jamais directement à PokéAPI. Il est servi par la même adresse : pas de CORS, et des cookies de session limités au site.
 - PokéAPI n'est appelée qu'une fois, par la commande d'import, qui remplit PostgreSQL. L'application reste rapide et fonctionne même si PokéAPI est indisponible.
 - Les images et les cris sont servis par le site lui-même, une fois traités (voir [Médias](#médias)) : aucune requête vers un tiers.
-- En dev, Vite sert le front sur le port 5173 et redirige `/api` et `/media` vers Apache (voir `apps/web/vite.config.ts`).
+- En dev, Vite sert le front sur le port 5173 et redirige `/api` et `/media` vers Apache (voir `apps/web/vite.config.ts`). En production, Apache sert les trois (voir [Production](#production)).
 
 ## Stack Docker (dev)
 
@@ -22,19 +22,53 @@ localhost:5173 ──► web (node:24, Vite) ──/api──► api (php:8.5-ap
                                     localhost:8080 ──┘                  localhost:5433 ──┘
 ```
 
-| Service    | Image                                       | Rôle                                                                                          |
-| ---------- | ------------------------------------------- | --------------------------------------------------------------------------------------------- |
-| `database` | `postgres:18-alpine`                        | données, dans le volume `database-data`                                                       |
-| `api`      | `docker/api` (PHP 8.5, Apache, `pdo_pgsql`) | contient les dépendances de `composer.lock`, joue les migrations, puis sert `apps/api/public` |
-| `web`      | `docker/web` (Node 24)                      | contient les dépendances de `package-lock.json`, puis lance Vite                              |
+| Service    | Image                                           | Rôle                                                                                          |
+| ---------- | ----------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| `database` | `postgres:18-alpine`                            | données, dans le volume `database-data`                                                       |
+| `api`      | `docker/dev/api` (PHP 8.5, Apache, `pdo_pgsql`) | contient les dépendances de `composer.lock`, joue les migrations, puis sert `apps/api/public` |
+| `web`      | `docker/dev/web` (Node 24)                      | contient les dépendances de `package-lock.json`, puis lance Vite                              |
 
 - Le code est monté depuis `apps/`. `vendor/`, `var/` et `node_modules/` restent dans des volumes Docker : plus rapide qu'un dossier monté, et séparé des dépendances installées sur la machine.
 - Les dépendances sont installées dans les images : un volume neuf en reçoit une copie, sans rien télécharger au démarrage. Si un fichier lock change, le démarrage les met à jour ; la couche de l'image n'est reconstruite que dans ce cas (et la CI la garde en cache).
 - Apache compresse le JSON de l'API (Brotli, gzip sinon) : l'index du Pokédex passe de 500 Ko à 55 Ko.
-- Les réglages de la stack (identifiants PostgreSQL, `APP_SECRET`) viennent de `.env` à la racine, ignoré par Git et généré par `node docker/init-env.mjs` à partir de `.env.example`. `compose.yaml` refuse de démarrer s'il en manque un, et construit le `DATABASE_URL` de l'API à partir des mêmes valeurs.
+- Elle est décrite par `compose.dev.yaml`. Ses réglages (identifiants PostgreSQL, `APP_SECRET`) viennent de `.env` à la racine, ignoré par Git et généré par `node docker/init-env.mjs` à partir de `.env.example`. `.env` nomme aussi ce fichier (`COMPOSE_FILE`) : sur une machine de dev, `docker compose` veut dire cette stack. `compose.dev.yaml` refuse de démarrer s'il manque un réglage, et construit le `DATABASE_URL` de l'API à partir des mêmes valeurs. Relancer `node docker/init-env.mjs` ajoute à un `.env` existant les réglages apparus depuis, sans toucher aux autres.
 - Chaque service a un healthcheck : `docker compose up --wait` rend la main quand tout répond.
 - `node docker/qa.mjs` démarre la stack et vérifie l'API, la connexion à PostgreSQL et le front (page et proxy `/api`). La CI lance la même commande.
-- L'image de production (Apache qui sert aussi le build du front) arrive avec le jalon `day-3`.
+
+## Production
+
+```
+localhost:8080 ──► app (judoka104/pokedex : Apache, front compilé, Symfony, données, médias) ──► database (postgres:18)
+                                        ▲                                                         ▲
+                                        └──────── secrets (volume, lisible par root seulement) ───┘
+```
+
+`compose.yaml` lance le Pokédex sans aucun réglage : `docker compose up --detach --wait`, puis http://localhost:8080. L'image vient de Docker Hub ; `--build` la construit depuis le dépôt.
+
+| Service    | Image                   | Rôle                                                                                                          |
+| ---------- | ----------------------- | ------------------------------------------------------------------------------------------------------------- |
+| `secrets`  | `busybox`               | au premier démarrage, tire au hasard les deux mots de passe de la base et le secret de Symfony, puis s'arrête |
+| `database` | `postgres:18-alpine`    | données, dans le volume `database-data` ; aucun port ouvert vers l'extérieur                                  |
+| `app`      | `judoka104/pokedex:1.0` | joue les migrations, remplit une base vide, puis Apache sert le front, `/media` et `/api` sur le port 8080    |
+
+- **Une seule image** (`docker/prod/Dockerfile`, en plusieurs étapes) : le front compilé par Vite, l'API sans ses outils de dev (classes listées une fois, `.env` compilé, cache préchauffé), et ce que la machine qui construit a produit : l'archive `apps/api/data/pokedex.gz` et les médias de `apps/api/public/media`. Une base vide se remplit depuis l'archive, sans PokéAPI. Sans archive (un clone neuf, la CI), l'image importe le Pokédex depuis PokéAPI à son premier démarrage (une quarantaine de secondes) et les images viennent de GitHub.
+- **Aucun secret dans le dépôt ni dans l'image** : le service `secrets` les écrit dans un volume, lisibles par root seulement. `docker compose down` les garde ; `down --volumes` efface la base et les secrets ensemble.
+- **Deux rôles PostgreSQL** : le propriétaire (`pokedex`) joue les migrations et l'import, au démarrage. Ensuite, PHP se connecte avec `pokedex_app` (`bin/console database:app-role`), qui lit le Pokédex et n'écrit que les comptes, les équipes, les sessions et les compteurs des limites. Il ne peut ni vider une table, ni changer le schéma, et une requête est coupée au bout de 10 secondes. Le point d'entrée lit les secrets en root ; PHP tourne en `www-data`, qui ne peut pas lire le mot de passe du propriétaire.
+- **Droits réduits** : le conteneur `app` perd toutes les capacités Linux sauf changer d'utilisateur, aucun processus ne peut en regagner (`no-new-privileges`), et le code appartient à root : `www-data` n'écrit que dans le cache de Symfony.
+- **En-têtes de sécurité** : Symfony pose ceux de l'API ; Apache pose ceux des pages et des fichiers, les mêmes que `vite preview` (CSP sans script ni style en ligne, `frame-ancestors 'none'`, HSTS…).
+- **Cache** : les fichiers du build et des médias ont un nom qui change avec leur contenu, gardés un an ; la page est revalidée à chaque visite. Les réponses de l'API gardées par le navigateur portent l'empreinte de son code (`?v=…`, calculée à la construction) : après une mise à jour, le nouveau front ne reçoit jamais une réponse de l'ancienne API.
+- **Journaux** : une ligne JSON par requête sur la sortie du conteneur (date, adresse IP, méthode, chemin sans paramètres, statut, taille, durée), comme le dit la politique de confidentialité ; les erreurs de Symfony en JSON sur la sortie d'erreur. `docker compose logs app` les montre.
+- **En ligne** : le site attend un proxy HTTPS devant lui. Le cookie de session est réservé à HTTPS (préfixe `__Host-`), sauf sur `localhost`, que les navigateurs traitent comme sûr. `TRUSTED_PROXIES` donne l'adresse du proxy, pour que l'API voie l'adresse du visiteur (limites de tentatives) et HTTPS ; `PORT` change le port (8080 par défaut).
+- `node docker/qa-production.mjs` construit l'image, démarre une stack à part (projet `pokedex-qa`, port 8090), vérifie les pages et leurs en-têtes, l'API, les droits du rôle `pokedex_app` et ceux des secrets, puis l'efface. La CI lance la même commande.
+
+### Publier l'image
+
+L'image publiée embarque l'archive et les médias de la machine qui la construit : les produire d'abord (voir le README). Elle est construite pour les processeurs Intel et ARM (Mac Apple Silicon) :
+
+```bash
+docker login
+docker buildx bake --file compose.yaml --set app.platform=linux/amd64 --set app.platform=linux/arm64 --set app.tags=judoka104/pokedex:1.0 --set app.tags=judoka104/pokedex:latest --push app
+```
 
 ## Données
 
@@ -237,14 +271,17 @@ pokedex/
 │           ├── styles/       styles globaux et variables de design
 │           └── test/         configuration des tests
 ├── docker/
-│   ├── api/                  image de dev de l'API : PHP, Apache, point d'entrée
-│   ├── web/                  image de dev du front : Node, Vite
+│   ├── dev/api/              image de dev de l'API : PHP, Apache, point d'entrée
+│   ├── dev/web/              image de dev du front : Node, Vite
+│   ├── prod/                 image de production : Dockerfile, Apache, PHP, point d'entrée
 │   ├── init-env.mjs          génère .env (identifiants aléatoires)
-│   └── qa.mjs                vérification de la stack
+│   ├── qa.mjs                vérification de la stack de dev
+│   └── qa-production.mjs     vérification de l'image de production
 ├── docs/                     architecture, conventions, design d'origine
 ├── media/                    traitement des images et des cris (sharp), et ses tests
 ├── scripts/                  contrôles des scripts du dépôt (hors apps/), et leurs outils communs
-├── compose.yaml              la stack complète
+├── compose.yaml              le Pokédex en production
+├── compose.dev.yaml          la stack de dev
 └── package.json              outils des scripts du dépôt : Prettier, oxlint, node:test
 ```
 
@@ -272,4 +309,4 @@ Les dossiers apparaissent au fil des fonctionnalités : un dossier vide n'est pa
 | Tests                        | PHPUnit, sur PostgreSQL (une transaction annulée par test), API appelée en HTTP | Vitest + Testing Library      | `node:test`, à côté du script testé (aussi `media/`) |
 | Tout d'un coup, en parallèle | `php bin/qa`, dans `apps/api`                                                   | `npm run qa`, dans `apps/web` | `npm run qa`, à la racine                            |
 
-Le front et les scripts du dépôt partagent le même style : `.prettierrc.json` et `.nvmrc` sont à la racine. La stack Docker se vérifie avec `node docker/qa.mjs`, depuis la racine.
+Le front et les scripts du dépôt partagent le même style : `.prettierrc.json` et `.nvmrc` sont à la racine. La stack de dev se vérifie avec `node docker/qa.mjs`, l'image de production avec `node docker/qa-production.mjs`, depuis la racine.
