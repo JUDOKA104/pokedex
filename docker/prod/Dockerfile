@@ -6,24 +6,25 @@
 
 # --- A digest of the code of the API: the web app asks for the answers of this version ---------------
 # A browser then never mixes an answer cached before an update with the app that follows it.
-FROM --platform=$BUILDPLATFORM alpine:3 AS api-version
+FROM --platform=$BUILDPLATFORM alpine:3@sha256:deacde40308b959536d03736c06b3d40e090189155a25fe244ec5c606cf9dc2e AS api-version
 COPY --from=api src /api/src
 COPY --from=api config /api/config
 RUN find /api -type f | sort | xargs sha256sum | sha256sum | cut -c 1-12 > /api-version
 
 # --- The web app, built once: its JavaScript is the same on every platform ----------------------------
-FROM --platform=$BUILDPLATFORM node:24-alpine AS web-build
+FROM --platform=$BUILDPLATFORM node:24-alpine@sha256:deb5d6677935319519001805859a80efb24b45a7e9e291f574809f3b938eba6f AS web-build
 WORKDIR /web
 COPY --from=web package.json package-lock.json ./
 RUN npm ci --no-audit --no-fund
-COPY --from=web index.html tsconfig.json tsconfig.app.json tsconfig.node.json vite.config.ts ./
+COPY --from=web index.html vite.config.ts tsconfig.json tsconfig.app.json tsconfig.node.json tsconfig.e2e.json ./
 COPY --from=web public public
 COPY --from=web src src
 COPY --from=api-version /api-version /api-version
-RUN VITE_API_VERSION="$(cat /api-version)" npm run build
+# Only the bundle: the types are checked before, by the quality checks of the web app (npm run qa).
+RUN VITE_API_VERSION="$(cat /api-version)" npx vite build
 
 # --- The dependencies of the API, without the tools of development -----------------------------------
-FROM --platform=$BUILDPLATFORM composer:2 AS vendor
+FROM --platform=$BUILDPLATFORM composer:2@sha256:872f2298b722b665f5f3e6d8589d77fdc37f509da946e6835e59d08b86d0f9d6 AS vendor
 WORKDIR /app
 COPY --from=api composer.json composer.lock symfony.lock ./
 RUN composer install --no-dev --no-scripts --no-autoloader --prefer-dist --no-progress --no-interaction
@@ -35,7 +36,7 @@ RUN composer dump-autoload --no-dev --classmap-authoritative \
     && rm .env
 
 # --- The image: PHP 8.5 behind Apache ----------------------------------------------------------------
-FROM php:8.5-apache
+FROM php:8.5-apache@sha256:256c25149bca6639f538ece3c5dda90684409227dec546b87ca174950569b8f1
 
 COPY --from=ghcr.io/mlocati/php-extension-installer:2 /usr/bin/install-php-extensions /usr/local/bin/
 
@@ -66,10 +67,12 @@ COPY --from=api config config
 COPY --from=api src src
 COPY --from=web-build /web/dist public
 
-# The code belongs to root: www-data, which runs PHP, can only write its cache.
+# The code and the compiled container belong to root: www-data, which runs PHP, only writes the cache pools.
+# A flaw that lets it write a file can then not replace the code it runs.
 # The address only names the server version: the warmup never connects to a database.
 RUN DATABASE_URL='postgresql://build@localhost/pokedex?serverVersion=18' php bin/console cache:warmup \
-    && chown -R www-data:www-data var
+    && mkdir -p var/cache/prod/pools var/log var/share \
+    && chown -R www-data:www-data var/cache/prod/pools var/log var/share
 
 EXPOSE 8080
 HEALTHCHECK --interval=10s --timeout=5s --start-period=120s --start-interval=1s \

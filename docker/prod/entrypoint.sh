@@ -31,6 +31,11 @@ if [ "$1" = apache2-foreground ]; then
       php -d memory_limit=1G bin/console --no-interaction "$@"
   }
 
+  # www-data can write the cache pools, which PHP runs as code: a file planted there by a flaw of the API would
+  # run with the rights of the owner below. They are emptied first (by www-data, which owns them: root has lost
+  # the right to touch the files of others, compose.yaml), before Apache starts; PHP fills them again.
+  setpriv --reuid=www-data --regid=www-data --clear-groups find var/cache/prod/pools -mindepth 1 -delete
+
   as_owner doctrine:migrations:migrate --allow-no-migration
   APP_DATABASE_PASSWORD=$app_password as_owner database:app-role
 
@@ -40,6 +45,11 @@ if [ "$1" = apache2-foreground ]; then
   elif ! as_owner pokeapi:import --if-empty; then
     echo 'PokéAPI did not answer: the Pokédex stays empty until the next start.' >&2
   fi
+
+  # What expired is deleted: the counters of the rate limiters (one per address or email tried), and the
+  # browsers remembered for 30 days that did not come back.
+  as_owner cache:pool:prune
+  as_owner dbal:run-sql "DELETE FROM rememberme_token WHERE lastused < now() - INTERVAL '30 days'"
 
   DATABASE_URL=$(database_url pokedex_app "$app_password")
   export DATABASE_URL

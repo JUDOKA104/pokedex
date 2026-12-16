@@ -1,7 +1,9 @@
 name: CI
 
-# Every check runs on every pull request and after every merge into main, to catch regressions anywhere.
-# The api, web, stack and repository jobs publish their results; the CI job writes a single quality report from them.
+# The checks of development run on every pull request and after every merge into main, to catch regressions anywhere.
+# The production image is checked only where production is made: pull requests to main, and main itself.
+# The api, web, stack, production and repository jobs publish their results; the CI job writes a single quality
+# report from them.
 on:
   pull_request:
   push:
@@ -11,6 +13,7 @@ concurrency:
   group: ci-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
+# Read only: no job writes to the repository. The checkouts do not keep the token either.
 permissions:
   contents: read
 
@@ -35,8 +38,9 @@ jobs:
           --health-interval 1s
           --health-retries 30
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with:
+          persist-credentials: false
           sparse-checkout: |
             .github
             apps/api
@@ -57,8 +61,9 @@ jobs:
     outputs:
       report: ${{ steps.qa.outputs.report }}
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with:
+          persist-credentials: false
           sparse-checkout: |
             .github
             apps/web
@@ -75,13 +80,24 @@ jobs:
   stack:
     name: Stack (Docker)
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     outputs:
       report: ${{ steps.qa.outputs.report }}
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
 
       - uses: ./.github/actions/setup-docker
+
+      # The browser journeys run from the runner, against the stack: Playwright and its Chromium.
+      - uses: ./.github/actions/setup-node
+        with:
+          directory: apps/web
+
+      - name: Install Chromium
+        working-directory: apps/web
+        run: npx playwright install --with-deps --only-shell chromium
 
       - name: Stack checks
         id: qa
@@ -89,20 +105,28 @@ jobs:
 
   production:
     name: Production image (Docker)
+    if: github.event_name == 'push' || github.base_ref == 'main'
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     outputs:
       report: ${{ steps.qa.outputs.report }}
     steps:
-      - uses: actions/checkout@v5
-
-      - uses: actions/setup-node@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with:
-          node-version-file: .nvmrc
+          persist-credentials: false
+
+      # The browser journeys and Lighthouse run from the runner, against the image: Playwright and Chromium.
+      - uses: ./.github/actions/setup-node
+        with:
+          directory: apps/web
+
+      - name: Install Chromium
+        working-directory: apps/web
+        run: npx playwright install --with-deps --only-shell chromium
 
       # Without the archive nor the media of a developer's machine: the first start imports from PokéAPI.
       - name: Build the image
-        uses: docker/bake-action@v7
+        uses: docker/bake-action@59cb1203cd42bcefd40a1b6d73b589e48c86040e # v7.5.0
         with:
           source: .
           files: compose.yaml
@@ -124,8 +148,9 @@ jobs:
       report: ${{ steps.qa.outputs.report }}
     steps:
       # Everything but apps/, which the api and web jobs check.
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with:
+          persist-credentials: false
           sparse-checkout: |
             .github
             docker
@@ -145,8 +170,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with:
+          persist-credentials: false
           sparse-checkout: .github
 
       - uses: ./.github/actions/quality-gate
