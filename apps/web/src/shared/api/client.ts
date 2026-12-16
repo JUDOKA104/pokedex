@@ -36,6 +36,18 @@ export class ApiError extends Error {
   }
 }
 
+/*
+ * The digest of the API code the production image was built with (docker/prod/Dockerfile). The answers that
+ * browsers keep (the Pokédex, the Pokémon pages) change address with it: after an update, a browser never
+ * hands the new app an answer of the old API. Unset in development.
+ */
+const API_VERSION = import.meta.env.VITE_API_VERSION
+
+/** The address of an answer the browser may keep, for this version of the API. */
+export function cachedPath(path: string): string {
+  return API_VERSION ? `${path}?v=${API_VERSION}` : path
+}
+
 type Method = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'
 
 interface RequestOptions {
