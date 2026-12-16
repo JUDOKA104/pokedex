@@ -5,33 +5,53 @@
 name: pokedex
 
 services:
-  # Draws the secrets on the first start, then stops: the two database passwords and the secret of Symfony.
-  # They stay in their volume, readable by root only: none of them is in the repository.
+  # Draws the secrets on the first start, then stops: the three database passwords and the secret of Symfony.
+  # They stay in their volumes, readable by root only: none of them is in the repository. The password of the
+  # superuser has a volume of its own, which only the database sees: not even root in the app can read it.
   secrets:
-    image: busybox:1.37
+    image: busybox:1.37@sha256:5b0da975d434fb4475a57a353c505122dffbe8b066b7414a3a4391e20bc41028
     command:
       - sh
       - -c
       - >-
-        umask 077 && cd /run/secrets/pokedex &&
-        for name in database-owner database-app app-secret; do
-        [ -s $$name ] || head -c 32 /dev/urandom | od -An -tx1 | tr -d ' \n' > $$name;
+        umask 077 &&
+        for file in database/admin pokedex/database-owner pokedex/database-app pokedex/app-secret; do
+        [ -s /run/secrets/$$file ] || head -c 32 /dev/urandom | od -An -tx1 | tr -d ' \n' > /run/secrets/$$file;
         done
     volumes:
       - secrets:/run/secrets/pokedex
+      - database-secrets:/run/secrets/database
     network_mode: none
     cap_drop: [ALL]
     security_opt: [no-new-privileges:true]
 
+  # Three roles: the superuser `postgres` only creates the database, on its first start; its owner `pokedex`
+  # runs the migrations and the import, without being a superuser; `pokedex_app` is the API (database:app-role).
   database:
-    image: postgres:18-alpine
+    image: postgres:18-alpine@sha256:5a7b763f3942d5a6fb42d1d966db8b86de69dfb6ebe7a95670231bc110622a9d
+    # Before the database exists, root reads the password of the owner, for the script that creates it
+    # (configs: database-owner), which then forgets it. The entrypoint of the image then runs PostgreSQL as the
+    # user postgres, which cannot read the secrets.
+    entrypoint:
+      - sh
+      - -c
+      - >-
+        if [ ! -s "$$PGDATA/PG_VERSION" ]; then
+        POKEDEX_OWNER_PASSWORD=$$(cat /run/secrets/pokedex/database-owner);
+        export POKEDEX_OWNER_PASSWORD;
+        fi;
+        exec docker-entrypoint.sh postgres
     environment:
       POSTGRES_DB: pokedex
-      POSTGRES_USER: pokedex
-      POSTGRES_PASSWORD_FILE: /run/secrets/pokedex/database-owner
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD_FILE: /run/secrets/database/admin
+    configs:
+      - source: database-owner
+        target: /docker-entrypoint-initdb.d/owner.sh
     volumes:
       - database-data:/var/lib/postgresql
       - secrets:/run/secrets/pokedex:ro
+      - database-secrets:/run/secrets/database:ro
     depends_on:
       secrets:
         condition: service_completed_successfully
@@ -52,6 +72,12 @@ services:
         api: apps/api
         web: apps/web
     environment:
+      # The public address of the site, in the links of its pages, the sitemap and robots.txt: never the Host
+      # header of a request, which the client chooses.
+      DEFAULT_URI: ${SITE_URL:-http://localhost:${PORT:-8080}}
+      # Online, the names the site answers to, as patterns: '^pokedex\.example$,^localhost$' (localhost: its
+      # healthcheck). Any other Host gets a 400. Empty: every name, as on a developer's machine.
+      SYMFONY_TRUSTED_HOSTS: ${TRUSTED_HOSTS:-}
       # Behind an HTTPS proxy, its address: the API then sees the visitor's address and HTTPS.
       SYMFONY_TRUSTED_PROXIES: ${TRUSTED_PROXIES:-}
     volumes:
@@ -68,6 +94,25 @@ services:
     cap_add: [SETUID, SETGID]
     security_opt: [no-new-privileges:true]
 
+# Run once, by the image of PostgreSQL, when it creates the database. A database created before this script keeps
+# `pokedex` as its superuser: `docker compose down --volumes` starts it again from scratch.
+configs:
+  database-owner:
+    content: |
+      # The owner of the database creates its tables and the role of the API, and nothing else: no superuser,
+      # no other database. psql reads the password from its environment (never on a command line, which any
+      # process lists), into a variable it quotes.
+      psql --set=ON_ERROR_STOP=1 --username=postgres --dbname=pokedex <<'SQL'
+      \getenv password POKEDEX_OWNER_PASSWORD
+      CREATE ROLE pokedex LOGIN NOSUPERUSER NOCREATEDB CREATEROLE PASSWORD :'password';
+      ALTER DATABASE pokedex OWNER TO pokedex;
+      SQL
+      # The superuser only connects from inside this container, never over the network (first matching line).
+      sed -i '1i host all postgres all reject' "$$PGDATA/pg_hba.conf"
+      # Sourced by the entrypoint of the image: PostgreSQL starts without it in its environment.
+      unset POKEDEX_OWNER_PASSWORD
+
 volumes:
   database-data:
   secrets:
+  database-secrets:

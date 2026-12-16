@@ -31,18 +31,23 @@ export function qualityReport(needs) {
 
   const checks = jobs.flatMap((job) => job.checks.map((check) => ({ app: job.app, ...check })))
   const failedChecks = checks.filter((check) => !check.passed)
+  // A job skipped on purpose, such as the production image outside main, is not a failure.
+  const skipped = jobs.filter((job) => job.result === 'skipped')
+  const ran = jobs.length - skipped.length
   // A job can fail before its checks run (setup, install): it then has no report.
   const jobsWithoutReport = jobs.filter(
-    (job) => job.result !== 'success' && job.checks.length === 0,
+    (job) => !['success', 'skipped'].includes(job.result) && job.checks.length === 0,
   )
-  const passed = jobs.every((job) => job.result === 'success')
+  const passed = jobs.every((job) => ['success', 'skipped'].includes(job.result))
 
   const failures = [
     ...failedChecks.map((check) => `${check.app} ${check.name}`),
     ...jobsWithoutReport.map((job) => `${job.app} job`),
   ]
+  const skippedNote =
+    skipped.length === 0 ? '' : ` Skipped: ${skipped.map((job) => job.app).join(', ')}.`
   const headline = passed
-    ? `**Passed.** ${checks.length} of ${checks.length} checks passed, in ${jobs.length} jobs.`
+    ? `**Passed.** ${checks.length} of ${checks.length} checks passed, in ${ran} job${ran === 1 ? '' : 's'}.${skippedNote}`
     : `**Failed.** ${failures.join(', ')}.`
 
   const summary = [
