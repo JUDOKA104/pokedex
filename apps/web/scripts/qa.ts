@@ -35,6 +35,8 @@ const OUTPUT_LINES = 80
 const checks: Check[] = [
   { name: 'Formatting', tool: 'Prettier', script: 'format:check', describe: describeFormatting },
   { name: 'Lint', tool: 'oxlint', script: 'lint', describe: describeLint },
+  // The packages shipped to the browser against the npm advisories: a known flaw stops the pull request.
+  { name: 'Dependencies', tool: 'npm audit', script: 'audit:shipped', describe: describeAudit },
   {
     name: 'Tests',
     tool: 'Vitest',
@@ -109,6 +111,13 @@ function describeFormatting(output: string): string {
   return `${plural(files.length, 'file')} to format`
 }
 
+// Returns "0 vulnerabilities", or how many npm audit found.
+function describeAudit(output: string): string {
+  const found = /(\d+) (?:\w+ severity )?vulnerabilit/.exec(output)
+
+  return found ? plural(Number(found[1]), 'vulnerability', 'vulnerabilities') : ''
+}
+
 // Returns "6 files, 116 rules, 0 warnings, 0 errors" from the summary of oxlint.
 function describeLint(output: string): string {
   const found = /Found (\d+) warnings? and (\d+) errors?/.exec(output)
@@ -132,7 +141,8 @@ async function describeBuild(output: string, passed: boolean): Promise<string> {
     return ''
   }
 
-  const assets = await readdir(BUILD_ASSETS)
+  // What a browser downloads: the source maps are only read by its developer tools.
+  const assets = (await readdir(BUILD_ASSETS)).filter((asset) => !asset.endsWith('.map'))
   const contents = await Promise.all(assets.map((asset) => readFile(join(BUILD_ASSETS, asset))))
   const gzippedBytes = contents.reduce((total, content) => total + gzipSync(content).length, 0)
 
@@ -158,8 +168,8 @@ async function describeJunitReport(path: string): Promise<string> {
   return parts.join(', ')
 }
 
-function plural(count: number, word: string): string {
-  return `${count} ${word}${count === 1 ? '' : 's'}`
+function plural(count: number, word: string, words = `${word}s`): string {
+  return `${count} ${count === 1 ? word : words}`
 }
 
 // Keeps the end of a long output: the report of a failed check is at its end.

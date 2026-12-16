@@ -1,0 +1,50 @@
+import AxeBuilder from '@axe-core/playwright'
+import { expect, type Page } from '@playwright/test'
+
+/**
+ * No accessibility fault that axe finds against WCAG 2.2 A and AA, on what the page shows now.
+ */
+export async function expectAccessible(page: Page): Promise<void> {
+  const { violations } = await new AxeBuilder({ page })
+    .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
+    .analyze()
+  const faults = violations.map(
+    (violation) =>
+      `${violation.id} (${violation.impact}): ${violation.help}\n  ${violation.nodes
+        .slice(0, 3)
+        .map((node) => `${node.target.join(' ')}: ${node.any[0]?.message ?? node.failureSummary}`)
+        .join('\n  ')}`,
+  )
+
+  expect(faults, faults.join('\n')).toEqual([])
+}
+
+/** Nothing wider than the screen: the page never scrolls sideways. */
+export async function expectNoSideScroll(page: Page): Promise<void> {
+  const overflow = await page.evaluate(
+    () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+  )
+
+  expect(overflow, 'the page is wider than the screen').toBeLessThanOrEqual(0)
+}
+
+/**
+ * Collects the errors of the page (scripts, refused by the security policy…). The status of the page
+ * itself, such as the 404 of a missing address, is not an error of the app.
+ */
+export function watchErrors(page: Page): string[] {
+  const errors: string[] = []
+  page.on('pageerror', (error) => errors.push(error.message))
+  page.on('console', (message) => {
+    if (message.type() === 'error' && !message.text().startsWith('Failed to load resource')) {
+      errors.push(message.text())
+    }
+  })
+
+  return errors
+}
+
+/** An address that no one used before, for an account made by a test. */
+export function uniqueEmail(): string {
+  return `e2e-${Date.now()}-${Math.random().toString(36).slice(2, 8)}@example.test`
+}
