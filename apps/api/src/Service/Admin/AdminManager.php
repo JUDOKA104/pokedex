@@ -79,6 +79,10 @@ final readonly class AdminManager
         if (!$team instanceof Team || null === $team->shareToken) {
             throw new ApiException(404, 'not_found', 'No shared team has this identifier.');
         }
+        // An administrator never acts on another: their teams included.
+        if ($team->owner->isAdmin()) {
+            throw new ApiException(403, 'protected_account', 'An administrator cannot act on another administrator.');
+        }
         $team->unshare();
         $this->record($admin, AdminActionKind::Unshare, $team->owner->email, $team->name);
     }

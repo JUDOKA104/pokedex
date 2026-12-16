@@ -50,6 +50,20 @@ final class AccountApiTest extends ApiTestCase
         self::assertProblem(409, 'email_taken', $this->request('PUT', '/api/account/email', ['email' => 'ash@example.com', 'password' => self::PASSWORD]));
     }
 
+    public function testNewEmailsCountWithTheAccountsCreated(): void
+    {
+        // Two accounts made from this address, then three addresses asked: the five that an hour allows.
+        $this->register('ash@example.com');
+        $this->signOut();
+        $this->register();
+        foreach (['ash@example.com', 'misty@example.com', 'brock@example.com'] as $email) {
+            $this->request('PUT', '/api/account/email', ['email' => $email, 'password' => self::PASSWORD]);
+            self::assertLessThan(429, $this->client->getResponse()->getStatusCode(), $email);
+        }
+
+        self::assertProblem(429, 'too_many_requests', $this->request('PUT', '/api/account/email', ['email' => 'gary@example.com', 'password' => self::PASSWORD]));
+    }
+
     public function testChangesThePassword(): void
     {
         $this->register();

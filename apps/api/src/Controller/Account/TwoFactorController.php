@@ -6,6 +6,7 @@ namespace App\Controller\Account;
 
 use App\Dto\PasswordConfirmation;
 use App\Dto\TwoFactorCode;
+use App\Dto\TwoFactorConfirmation;
 use App\Entity\User;
 use App\Service\Account\TwoFactorManager;
 use App\View\AccountView;
@@ -14,6 +15,7 @@ use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpKernel\Attribute\MapRequestPayload;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\CurrentUser;
+use Symfony\Component\Security\Http\Attribute\IsGranted;
 
 /**
  * Two-factor sign-in of the signed-in account: set up (POST), turned on (PUT), new backup codes, turned off.
@@ -51,18 +53,28 @@ final readonly class TwoFactorController
         return new JsonResponse(['account' => AccountView::of($user), 'backupCodes' => $backupCodes], headers: self::PRIVATE);
     }
 
+    /**
+     * The password and a code, in a session signed in with them: a browser only remembered signs in again.
+     */
     #[Route('/backup-codes', name: 'backup_codes', methods: ['POST'])]
-    public function replaceBackupCodes(#[CurrentUser] User $user, #[MapRequestPayload(acceptFormat: 'json')] PasswordConfirmation $confirmation): JsonResponse
+    #[IsGranted('IS_AUTHENTICATED_FULLY')]
+    public function replaceBackupCodes(#[CurrentUser] User $user, #[MapRequestPayload(acceptFormat: 'json')] TwoFactorConfirmation $confirmation): JsonResponse
     {
-        $backupCodes = $this->twoFactor->replaceBackupCodes($user, $confirmation->password);
+        $backupCodes = $this->twoFactor->replaceBackupCodes($user, $confirmation->password, $confirmation->code);
 
         return new JsonResponse(['account' => AccountView::of($user), 'backupCodes' => $backupCodes], headers: self::PRIVATE);
     }
 
+    /**
+     * The password and a code, in a session signed in with them. The other browsers are signed out; this one
+     * is signed in again, as after a new password.
+     */
     #[Route('', name: 'disable', methods: ['DELETE'])]
-    public function disable(#[CurrentUser] User $user, #[MapRequestPayload(acceptFormat: 'json')] PasswordConfirmation $confirmation): JsonResponse
+    #[IsGranted('IS_AUTHENTICATED_FULLY')]
+    public function disable(#[CurrentUser] User $user, #[MapRequestPayload(acceptFormat: 'json')] TwoFactorConfirmation $confirmation): JsonResponse
     {
-        $this->twoFactor->disable($user, $confirmation->password);
+        $this->twoFactor->disable($user, $confirmation->password, $confirmation->code);
+        $this->security->login($user, 'json_login', 'api');
 
         return new JsonResponse(AccountView::of($user), headers: self::PRIVATE);
     }

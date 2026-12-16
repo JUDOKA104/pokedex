@@ -27,6 +27,8 @@ final readonly class TeamInput
         #[Assert\Sequentially([
             new Assert\Count(min: 1, max: Team::MAX_MEMBERS),
             // The identifiers PostgreSQL stores (smallint): a larger one is invalid, not a crash of the API.
+            // A list ([6, 9]), not an object ({"a": 6}) that PHP would take for one.
+            new Assert\Type('list'),
             new Assert\All([new Assert\Type('int'), new Assert\Range(min: 1, max: 32767)]),
             new TeamMembers(),
         ])]

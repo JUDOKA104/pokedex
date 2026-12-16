@@ -30,4 +30,13 @@ final class SecurityHeadersApiTest extends ApiTestCase
 
         self::assertResponseHeaderSame('Strict-Transport-Security', 'max-age=63072000; includeSubDomains');
     }
+
+    public function testAnErrorSaysNothingOfTheInsideOfTheApi(): void
+    {
+        // Neither the address asked, nor the Host that came with it.
+        $missing = $this->request('GET', '/api/nowhere');
+        self::assertResponseStatusCodeSame(404);
+        self::assertStringNotContainsString('nowhere', (string) json_encode($missing));
+        self::assertStringNotContainsString('localhost', (string) json_encode($missing));
+    }
 }

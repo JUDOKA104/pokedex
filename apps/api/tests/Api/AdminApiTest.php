@@ -14,15 +14,27 @@ use Symfony\Component\BrowserKit\Cookie;
  */
 final class AdminApiTest extends ApiTestCase
 {
-    public function testOnlyAnAdministratorGetsIn(): void
+    /**
+     * To anyone else, the administration answers as an address that does not exist: nothing tells it is right.
+     */
+    public function testOnlyAnAdministratorKnowsItExists(): void
     {
-        $this->request('GET', '/api/admin/stats');
-        self::assertResponseStatusCodeSame(401);
+        $unknown = $this->request('GET', '/api/nowhere');
+        self::assertResponseStatusCodeSame(404);
+        $asked = ['GET /api/admin/stats', 'GET /api/admin', 'POST /api/admin/stats', 'DELETE /api/admin/accounts/1', 'GET /api/%61dmin/journal'];
 
+        foreach ($asked as $request) {
+            [$method, $uri] = explode(' ', $request);
+            self::assertSame($unknown, $this->request($method, $uri, 'GET' === $method ? null : []), 'anonymous: '.$request);
+            self::assertResponseStatusCodeSame(404);
+        }
         $this->register();
-        $this->request('GET', '/api/admin/stats');
-        self::assertResponseStatusCodeSame(403);
         self::assertFalse(self::at($this->request('GET', '/api/account'), 'admin'));
+        foreach ($asked as $request) {
+            [$method, $uri] = explode(' ', $request);
+            self::assertSame($unknown, $this->request($method, $uri, 'GET' === $method ? null : []), 'signed in: '.$request);
+            self::assertResponseStatusCodeSame(404);
+        }
     }
 
     public function testARememberedBrowserSignsInAgainFirst(): void
@@ -38,7 +50,10 @@ final class AdminApiTest extends ApiTestCase
 
         self::assertSame('admin@example.com', $this->signedInEmail());
         $this->request('GET', '/api/admin/stats');
-        self::assertResponseStatusCodeSame(401);
+        self::assertResponseStatusCodeSame(404);
+        $this->signIn('admin@example.com');
+        $this->request('GET', '/api/admin/stats');
+        self::assertResponseIsSuccessful();
     }
 
     public function testCountsTheAccountsAndTeams(): void
@@ -149,8 +164,38 @@ final class AdminApiTest extends ApiTestCase
         self::assertSame(0, self::at($this->request('GET', '/api/admin/shared-teams'), 'total'));
     }
 
+    public function testAnAdministratorKeepsTheirSharedTeams(): void
+    {
+        $this->register('misty@example.com');
+        $this->grantAdmin('misty@example.com');
+        $this->signIn('misty@example.com');
+        $link = $this->shareTeam('Azuria');
+        $this->signOut();
+        $this->signInAsAdmin();
+        $team = self::at($this->request('GET', '/api/admin/shared-teams'), 'items', 0, 'id');
+        self::assertIsString($team);
+
+        self::assertProblem(403, 'protected_account', $this->request('DELETE', '/api/admin/shared-teams/'.$team));
+        $this->request('GET', '/api/shared-teams/'.$link);
+        self::assertResponseIsSuccessful();
+    }
+
+    public function testAnAccountNumberTooLargeIsMissing(): void
+    {
+        $this->signInAsAdmin();
+
+        foreach (['2147483648', '9223372036854775807', '0', '01'] as $id) {
+            $this->request('DELETE', '/api/admin/accounts/'.$id);
+            self::assertResponseStatusCodeSame(404, $id);
+        }
+    }
+
     public function testTheJournalKeepsEachAction(): void
     {
+        // Brock names a team after Ash: the journal keeps the owner apart from the name.
+        $this->register('brock@example.com');
+        $this->shareTeam('Kanto (ash@example.com)');
+        $this->signOut();
         $this->register('ash@example.com');
         $this->signOut();
         $this->signInAsAdmin();
@@ -160,7 +205,6 @@ final class AdminApiTest extends ApiTestCase
         $this->request('DELETE', \sprintf('/api/admin/accounts/%d/suspension', $id));
         $this->request('POST', \sprintf('/api/admin/accounts/%d/sign-out', $id));
 
-        $this->shareTeam('Kanto (ash@example.com)');
         $team = self::at($this->request('GET', '/api/admin/shared-teams'), 'items', 0, 'id');
         self::assertIsString($team);
         $this->request('DELETE', '/api/admin/shared-teams/'.$team);
@@ -169,7 +213,7 @@ final class AdminApiTest extends ApiTestCase
         // The name of the team apart from the owner: a name cannot pass for another owner.
         self::assertSame(
             [
-                ['unshare', 'admin@example.com', 'Kanto (ash@example.com)'],
+                ['unshare', 'brock@example.com', 'Kanto (ash@example.com)'],
                 ['sign_out', 'ash@example.com', null],
                 ['reactivate', 'ash@example.com', null],
                 ['suspend', 'ash@example.com', null],

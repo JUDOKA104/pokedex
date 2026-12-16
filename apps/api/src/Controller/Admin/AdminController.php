@@ -20,11 +20,14 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
  */
 // On top of ROLE_ADMIN (security.yaml): signed in with the password (and the code) in this session, not
 // by a remembered browser, whose cookie lives thirty days.
+#[IsGranted('ROLE_ADMIN')]
 #[IsGranted('IS_AUTHENTICATED_FULLY')]
 #[Route('/admin', name: 'admin_')]
 final readonly class AdminController
 {
     private const array PRIVATE = ['Content-Type' => 'application/json', 'Cache-Control' => 'no-store'];
+    /** An account number PostgreSQL can hold (integer): a larger one is a missing page, not an error. */
+    private const string ACCOUNT_ID = '[1-9]\d{0,8}';
 
     public function __construct(
         private AdminQuery $query,
@@ -52,7 +55,7 @@ final readonly class AdminController
     /**
      * Ends every session and remembered browser of the account.
      */
-    #[Route('/accounts/{id}/sign-out', name: 'account_sign_out', requirements: ['id' => Requirement::DIGITS], methods: ['POST'])]
+    #[Route('/accounts/{id}/sign-out', name: 'account_sign_out', requirements: ['id' => self::ACCOUNT_ID], methods: ['POST'])]
     public function signOut(#[CurrentUser] User $admin, int $id): Response
     {
         $this->manager->signOut($admin, $this->manager->account($id));
@@ -60,7 +63,7 @@ final readonly class AdminController
         return new Response(status: Response::HTTP_NO_CONTENT);
     }
 
-    #[Route('/accounts/{id}/suspension', name: 'account_suspend', requirements: ['id' => Requirement::DIGITS], methods: ['PUT'])]
+    #[Route('/accounts/{id}/suspension', name: 'account_suspend', requirements: ['id' => self::ACCOUNT_ID], methods: ['PUT'])]
     public function suspend(#[CurrentUser] User $admin, int $id): Response
     {
         $this->manager->suspend($admin, $this->manager->account($id));
@@ -68,7 +71,7 @@ final readonly class AdminController
         return new Response(status: Response::HTTP_NO_CONTENT);
     }
 
-    #[Route('/accounts/{id}/suspension', name: 'account_reactivate', requirements: ['id' => Requirement::DIGITS], methods: ['DELETE'])]
+    #[Route('/accounts/{id}/suspension', name: 'account_reactivate', requirements: ['id' => self::ACCOUNT_ID], methods: ['DELETE'])]
     public function reactivate(#[CurrentUser] User $admin, int $id): Response
     {
         $this->manager->reactivate($admin, $this->manager->account($id));
@@ -76,7 +79,7 @@ final readonly class AdminController
         return new Response(status: Response::HTTP_NO_CONTENT);
     }
 
-    #[Route('/accounts/{id}', name: 'account_delete', requirements: ['id' => Requirement::DIGITS], methods: ['DELETE'])]
+    #[Route('/accounts/{id}', name: 'account_delete', requirements: ['id' => self::ACCOUNT_ID], methods: ['DELETE'])]
     public function delete(#[CurrentUser] User $admin, int $id): Response
     {
         $this->manager->delete($admin, $this->manager->account($id));

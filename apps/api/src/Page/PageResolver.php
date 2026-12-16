@@ -13,11 +13,14 @@ use App\Query\PageQuery;
  */
 final readonly class PageResolver
 {
-    /** The pages that belong to a visitor: never listed by a search engine. */
-    private const array PRIVATE_PAGES = ['team', 'login', 'register', 'account', 'admin'];
+    /**
+     * The pages that belong to a visitor: never listed by a search engine. Not the administration: its page
+     * answers as an unknown address (404) to everyone, the web app shows it to administrators once loaded.
+     */
+    private const array PRIVATE_PAGES = ['team', 'login', 'register', 'account', 'encounter/duel', 'encounter/meet'];
 
     /** The pages anyone may find, besides the home page and the Pokémon pages. */
-    private const array PUBLIC_PAGES = ['legal', 'privacy'];
+    private const array PUBLIC_PAGES = ['legal', 'privacy', 'compare', 'encounter', 'encounter/wild'];
 
     /** A description longer than this is cut: search engines show about this much. */
     private const int DESCRIPTION_LENGTH = 160;
