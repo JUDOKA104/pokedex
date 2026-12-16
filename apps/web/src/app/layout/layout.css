@@ -68,6 +68,7 @@ main:focus {
 .brand-logo {
   flex: none;
   width: 36px;
+  max-width: none;
   height: 36px;
   margin: -4px -2px -4px -4px;
 }
@@ -270,8 +271,17 @@ main:focus {
   margin: 0 0 8px;
 }
 
+/* On small screens the labels leave the screen but not the page: screen readers still name the buttons. */
 @media (max-width: 860px) {
-  .search-button span,
+  .search-button span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
   .search-button kbd {
     display: none;
   }
@@ -292,7 +302,12 @@ main:focus {
   .brand span,
   .nav a span:not(.count),
   .sign-in span {
-    display: none;
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
   }
 
   .nav {

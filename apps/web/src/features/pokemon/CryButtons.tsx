@@ -25,7 +25,6 @@ export function CryButtons({ cries }: { cries: PokemonDetails['cries'] }) {
           type="button"
           className={`btn${playing === cries.legacy ? ' playing' : ''}`}
           title={t.detail.cryLegacyLabel}
-          aria-label={t.detail.cryLegacyLabel}
           onClick={() => playSound(cries.legacy!)}
         >
           <ClockCounterClockwiseIcon size={20} weight="duotone" aria-hidden />

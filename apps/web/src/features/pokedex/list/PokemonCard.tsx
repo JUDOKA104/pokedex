@@ -19,6 +19,8 @@ interface Props {
   /** Opens the menu of the card, at the pointer or under the card. */
   onMenu: (entry: PokemonSummary, x: number, y: number) => void
   onIntent: (entry: PokemonSummary) => void
+  /** One of the first cards, on screen at once: its picture loads first, not when it scrolls into view. */
+  priority?: boolean
 }
 
 /**
@@ -33,6 +35,7 @@ export const PokemonCard = memo(function PokemonCard({
   onToggleTeam,
   onMenu,
   onIntent,
+  priority = false,
 }: Props) {
   const { t, locale, path } = useI18n()
   const [hovered, setHovered] = useState(false)
@@ -84,7 +87,8 @@ export const PokemonCard = memo(function PokemonCard({
               alt=""
               width={150}
               height={150}
-              loading="lazy"
+              loading={priority ? 'eager' : 'lazy'}
+              fetchPriority={priority ? 'high' : 'auto'}
               decoding="async"
             />
           )}

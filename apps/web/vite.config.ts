@@ -69,6 +69,8 @@ export default defineConfig(({ mode }) => {
       watch: env.WATCH_POLLING === 'true' ? { usePolling: true, interval: 300 } : {},
       headers: SECURITY_HEADERS,
     },
+    // The code is public: its maps let the errors of the browser point to the lines of src/.
+    build: { sourcemap: true },
     // The built app, as production serves it: frame-ancestors only works as a header.
     preview: {
       headers: {

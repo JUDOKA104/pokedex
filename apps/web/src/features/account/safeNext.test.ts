@@ -13,6 +13,9 @@ describe('safeNext', () => {
       'https://evil.example',
       '//evil.example',
       '/\\evil.example',
+      '/.//evil.example',
+      '/..//evil.example',
+      '/%2e//evil.example',
       'javascript:alert(1)',
     ]) {
       expect(safeNext(next)).toBe('/')
