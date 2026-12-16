@@ -4,6 +4,8 @@ description: Generates the settings of the development stack (.env, random crede
 runs:
   using: composite
   steps:
+    - uses: ./.github/actions/docker-mirror
+
     # The Node of .nvmrc, for the scripts of docker/: not the one preinstalled on the runner.
     - name: Set up Node
       uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
