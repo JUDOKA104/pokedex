@@ -12,7 +12,6 @@ use App\View\AccountView;
 use LogicException;
 use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\HttpFoundation\JsonResponse;
-use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpKernel\Attribute\MapRequestPayload;
 use Symfony\Component\Routing\Attribute\Route;
 
@@ -32,9 +31,9 @@ final readonly class AuthController
      * Creates the account, then signs it in.
      */
     #[Route('/register', name: 'register', methods: ['POST'])]
-    public function register(#[MapRequestPayload] Registration $registration, Request $request): JsonResponse
+    public function register(#[MapRequestPayload(acceptFormat: 'json')] Registration $registration): JsonResponse
     {
-        $user = $this->accounts->register($registration, (string) $request->getClientIp());
+        $user = $this->accounts->register($registration);
         $this->security->login($user, 'json_login', 'api');
 
         return new JsonResponse(AccountView::of($user), JsonResponse::HTTP_CREATED);

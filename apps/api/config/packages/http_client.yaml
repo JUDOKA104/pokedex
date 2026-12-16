@@ -1,5 +1,10 @@
 # yaml-language-server: $schema=../schema.json
 http_client:
+    # The services called while a visitor waits (the check of leaked passwords) answer fast or are skipped:
+    # a slow one never holds a worker for long.
+    default_options:
+        timeout: 3
+        max_duration: 5
     scoped_clients:
         # Read-only public API, used by the import command. Transient failures are retried.
         pokeapi.client:

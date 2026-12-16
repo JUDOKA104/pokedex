@@ -7,7 +7,14 @@
 # To list all registered routes, run the following command:
 #   bin/console debug:router
 
-# Every endpoint of the API lives under /api: Apache serves the React app everywhere else.
+# Every endpoint of the API lives under /api.
 controllers:
-    resource: routing.controllers
+    resource: ../src/Controller/
+    type: attribute
+    exclude: ../src/Controller/Page/
     prefix: /api
+
+# In production, the pages of the web app, the sitemap and robots.txt: Apache sends here what is not a file.
+pages:
+    resource: ../src/Controller/Page/
+    type: attribute

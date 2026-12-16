@@ -11,13 +11,15 @@ final class SecurityHeadersApiTest extends ApiTestCase
 {
     public function testEveryAnswerCarriesTheSecurityHeaders(): void
     {
-        foreach (['/api/health', '/api/nowhere'] as $uri) {
+        // An encoded address reaches the API all the same: it gets the headers of the API, not of a page.
+        foreach (['/api/health', '/api/nowhere', '/%61pi/health'] as $uri) {
             $this->request('GET', $uri);
 
             self::assertResponseHeaderSame('Content-Security-Policy', "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'");
             self::assertResponseHeaderSame('X-Content-Type-Options', 'nosniff');
             self::assertResponseHeaderSame('X-Frame-Options', 'DENY');
             self::assertResponseHeaderSame('Cross-Origin-Resource-Policy', 'same-origin');
+            self::assertResponseHeaderSame('X-Robots-Tag', 'noindex');
             self::assertResponseNotHasHeader('Strict-Transport-Security');
         }
     }

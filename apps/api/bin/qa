@@ -9,6 +9,7 @@ declare(strict_types=1);
  * In GitHub Actions, it also publishes the results as a step output, read by the CI job.
  */
 
+use Symfony\Component\Process\ExecutableFinder;
 use Symfony\Component\Process\Process;
 
 require dirname(__DIR__).'/vendor/autoload.php';
@@ -39,6 +40,12 @@ $checks = [
         'tool' => 'PHPStan, level max',
         'command' => ['vendor/bin/phpstan', 'analyse', '--memory-limit=512M', '--no-progress', $ansi],
         'describe' => describeStaticAnalysis(...),
+    ],
+    // The packages shipped in production against the advisories of Packagist: a known flaw stops the pull request.
+    'Dependencies' => [
+        'tool' => 'composer audit',
+        'command' => [new ExecutableFinder()->find('composer') ?? 'composer', 'audit', '--locked', '--no-dev', '--no-interaction', $ansi],
+        'describe' => describeAudit(...),
     ],
     'Tests' => [
         'tool' => 'PHPUnit',
@@ -123,6 +130,18 @@ function describeCodingStyle(string $output, bool $fix): string
 }
 
 /**
+ * Returns "0 advisories", or how many composer audit found.
+ */
+function describeAudit(string $output, bool $passed): string
+{
+    if ($passed) {
+        return plural(0, 'advisory', 'advisories');
+    }
+
+    return 1 === preg_match('/Found (\d+) security vulnerability advisor/', $output, $matches) ? plural((int) $matches[1], 'advisory', 'advisories') : '';
+}
+
+/**
  * Returns "0 errors" from the report of PHPStan.
  */
 function describeStaticAnalysis(string $output, bool $passed): string
@@ -163,9 +182,9 @@ function lastLines(string $text, int $count): string
     return implode("\n", array_slice(explode("\n", rtrim($text)), -$count));
 }
 
-function plural(int $count, string $word): string
+function plural(int $count, string $word, ?string $words = null): string
 {
-    return sprintf('%d %s%s', $count, $word, 1 === $count ? '' : 's');
+    return sprintf('%d %s', $count, 1 === $count ? $word : ($words ?? $word.'s'));
 }
 
 function stripAnsi(string $text): string

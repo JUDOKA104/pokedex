@@ -89,4 +89,19 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     {
         return array_values(array_unique(['ROLE_USER', ...$this->roles]));
     }
+
+    /**
+     * The account as kept in the session (the user_session table): a fingerprint of the password hash
+     * instead of the hash, which a leak of the sessions would otherwise hand over to be cracked. Symfony
+     * compares the fingerprint on each request: a password changed elsewhere still ends this session.
+     *
+     * @return array<mixed>
+     */
+    public function __serialize(): array
+    {
+        $data = (array) $this;
+        $data["\0".self::class."\0password"] = hash('crc32c', $this->password);
+
+        return $data;
+    }
 }
