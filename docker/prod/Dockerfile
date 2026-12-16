@@ -12,7 +12,7 @@ COPY --from=api config /api/config
 RUN find /api -type f | sort | xargs sha256sum | sha256sum | cut -c 1-12 > /api-version
 
 # --- The web app, built once: its JavaScript is the same on every platform ----------------------------
-FROM --platform=$BUILDPLATFORM node:24-alpine@sha256:deb5d6677935319519001805859a80efb24b45a7e9e291f574809f3b938eba6f AS web-build
+FROM --platform=$BUILDPLATFORM node:25-alpine@sha256:bdf2cca6fe3dabd014ea60163eca3f0f7015fbd5c7ee1b0e9ccb4ced6eb02ef4 AS web-build
 WORKDIR /web
 COPY --from=web package.json package-lock.json ./
 RUN npm ci --no-audit --no-fund
@@ -36,7 +36,7 @@ RUN composer dump-autoload --no-dev --classmap-authoritative \
     && rm .env
 
 # --- The image: PHP 8.5 behind Apache ----------------------------------------------------------------
-FROM php:8.5-apache@sha256:256c25149bca6639f538ece3c5dda90684409227dec546b87ca174950569b8f1
+FROM php:8.6-apache@sha256:17e914da4f48db2a395f3a9e69206cd311b2d8dfdebc802477a31a69a246ecff
 
 COPY --from=ghcr.io/mlocati/php-extension-installer:2 /usr/bin/install-php-extensions /usr/local/bin/
 
