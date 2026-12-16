@@ -1,14 +1,18 @@
 // Starts the production stack (compose.yaml) apart from any other, then checks it as a visitor and as an
 // attacker would: the pages and their headers, the API, the rights of the API in PostgreSQL, the secrets.
+// Then come the journeys of a visitor in a real browser (apps/web/e2e) and the Lighthouse scores.
 // Same entry point locally and in CI: `node docker/qa-production.mjs` from the root of the repository.
 // `--no-build` reuses the image already built; `--keep` leaves the stack running, on http://localhost:8090.
 // In GitHub Actions, it also publishes the results as a step output, read by the CI job.
-import { failure, publish, runCheck, runCommand } from '../scripts/checks.mjs'
+import { request } from 'node:http'
+import { failure, lastLines, publish, runCheck, runCommand, runScript } from '../scripts/checks.mjs'
 
 // Its own project and port: it never touches the stack you use, nor its database.
 const PROJECT = 'pokedex-qa'
 const URL = 'http://localhost:8090'
 process.env.PORT = '8090'
+// Read by Playwright (apps/web/playwright.config.ts): the journeys visit this stack, not the dev one.
+process.env.E2E_BASE_URL = URL
 
 const build = !process.argv.includes('--no-build')
 const keep = process.argv.includes('--keep')
@@ -21,14 +25,22 @@ const others = start.passed
   ? await Promise.all([
       runCheck('Web app', 'Apache', checkWebApp),
       runCheck('API', 'Symfony', checkApi),
+      runCheck('Attacks', 'Apache, Symfony', checkAttacks),
       runCheck('Database role', 'PostgreSQL', checkDatabaseRole),
       runCheck('Secrets', 'Docker volume', checkSecrets),
     ])
   : []
+// In a browser, one after the other: Lighthouse measures speed, which the journeys would slow down.
+const browser = start.passed
+  ? [
+      await runCheck('Browser journeys', 'Playwright, axe', checkJourneys),
+      await runCheck('Lighthouse', 'Lighthouse', checkLighthouse),
+    ]
+  : []
 if (!keep) {
   await compose('down', '--volumes')
 }
-await publish('Production', [start, ...others])
+await publish('Production', [start, ...others, ...browser])
 
 async function startStack() {
   // The first start fills the Pokédex: from the archive of the image, or else from PokéAPI.
@@ -51,24 +63,50 @@ async function startStack() {
   return `${URL}, healthy`
 }
 
-// Every address of the app is its page, with the headers that keep scripts of other sites out.
+// Every address of the app is its page, with its title and the headers that keep scripts of other sites out.
 async function checkWebApp() {
   const page = await get('/en/pokemon/pikachu')
-  if (!(await page.text()).includes('id="root"')) {
-    throw failure('GET /en/pokemon/pikachu did not return the app.')
+  const html = await page.text()
+  if (!html.includes('id="root"') || !html.includes('<title>Pikachu · Pokédex</title>')) {
+    throw failure(`GET /en/pokemon/pikachu did not return the page of Pikachu:\n${html}`)
   }
   expectHeader(page, 'content-security-policy', "frame-ancestors 'none'")
   expectHeader(page, 'x-content-type-options', 'nosniff')
   expectHeader(page, 'cache-control', 'no-cache')
 
-  const missing = await fetch(`${URL}/assets/missing.js`)
-  if (missing.status !== 404) {
-    throw failure(
-      `GET /assets/missing.js answered ${missing.status}, not 404: the app would load HTML as a script.`,
-    )
+  for (const [path, status] of [
+    ['/fr/nowhere', 404],
+    ['/assets/missing.js', 404],
+    ['/index.html', 403],
+    ['/sitemap.xml', 200],
+  ]) {
+    const response = await fetch(`${URL}${path}`)
+    if (response.status !== status) {
+      throw failure(`GET ${path} answered ${response.status}, not ${status}.`)
+    }
   }
 
-  return 'pages, headers and 404: ok'
+  return 'pages, headers, sitemap and 404: ok'
+}
+
+// The same journeys as on the dev stack, through the security policy and the pages served by Symfony.
+async function checkJourneys() {
+  const run = await runScript('e2e', 'apps/web')
+  if (!run.passed) {
+    throw failure(lastLines(run.output, 60))
+  }
+
+  return /(\d+) passed/.exec(run.output)?.[0] ?? 'passed'
+}
+
+// Performance, accessibility, good practices and SEO, under the thresholds of apps/web/scripts/lighthouse.ts.
+async function checkLighthouse() {
+  const run = await runScript(`lighthouse -- ${URL}`, 'apps/web')
+  if (!run.passed) {
+    throw failure(lastLines(run.output, 60))
+  }
+
+  return run.output.trim().split('\n').join('; ')
 }
 
 async function checkApi() {
@@ -89,7 +127,98 @@ async function checkApi() {
   return `${pokemon.length} Pokémon`
 }
 
+// What an attacker would try first, each answered as it must be.
+async function checkAttacks() {
+  const attacks = [
+    // A Host of its choice must not end up in the links of a page (cache poisoning, phishing).
+    async () => {
+      const page = await send('GET', '/en/pokemon/pikachu', { Host: 'attacker.example' })
+      if (page.body.includes('attacker.example')) {
+        throw failure('A page took its links from the Host header of the request.')
+      }
+    },
+    // Written in another way, an address of the API keeps the headers of the API.
+    async () => {
+      const health = await send('GET', '/%61pi/health')
+      expectRaw(health, 'content-security-policy', "default-src 'none'")
+      expectRaw(health, 'x-robots-tag', 'noindex')
+    },
+    // A form of another site, even to an encoded address, cannot write (CSRF).
+    async () => {
+      const forged = await send('POST', '/%61pi/auth/register', {
+        'Content-Type': 'application/x-www-form-urlencoded',
+        'Sec-Fetch-Site': 'cross-site',
+        Origin: 'https://attacker.example',
+        body: 'email=attacker%40example.test&password=Correct-Horse-Battery-9',
+      })
+      expectStatus(forged, 403)
+    },
+    // A body larger than any request of the site is refused before PHP reads it.
+    async () => {
+      const huge = await send('POST', '/api/auth/login', {
+        'Content-Type': 'application/json',
+        body: JSON.stringify({ email: 'a@example.test', password: 'x'.repeat(100_000) }),
+      })
+      expectStatus(huge, 413)
+    },
+    // TRACE would echo the request, cookies included; hidden files stay hidden.
+    async () => expectStatus(await send('TRACE', '/'), 405),
+    async () => expectStatus(await send('GET', '/.env'), 403),
+    async () => expectStatus(await send('GET', '/.env.local.php'), 403),
+    // The files Apache serves itself carry the headers too.
+    async () => {
+      const icon = await send('GET', '/icon-512.png')
+      expectStatus(icon, 200)
+      expectRaw(icon, 'content-security-policy', "frame-ancestors 'none'")
+      expectRaw(icon, 'x-content-type-options', 'nosniff')
+    },
+    // Where to report a flaw (RFC 9116).
+    async () => {
+      const contact = await send('GET', '/.well-known/security.txt')
+      expectStatus(contact, 200)
+      if (!contact.body.includes('Contact: ')) {
+        throw failure('/.well-known/security.txt gives no contact.')
+      }
+    },
+  ]
+  await Promise.all(attacks.map((attack) => attack()))
+
+  return `${attacks.length} attacks refused`
+}
+
+// A raw request: fetch() would not send a Host of our choice, nor an address left encoded.
+function send(method, path, { body, ...headers } = {}) {
+  return new Promise((resolve, reject) => {
+    const sent = request(`${URL}${path}`, { method, headers }, (response) => {
+      let text = ''
+      response.setEncoding('utf8')
+      response.on('data', (chunk) => (text += chunk))
+      response.on('end', () =>
+        resolve({ path, status: response.statusCode, headers: response.headers, body: text }),
+      )
+    })
+    sent.on('error', (error) => reject(failure(`${method} ${path} failed: ${error.message}`)))
+    sent.end(body)
+  })
+}
+
+function expectStatus(response, status) {
+  if (response.status !== status) {
+    throw failure(
+      `${response.path} answered ${response.status}, not ${status}:\n${response.body.slice(0, 500)}`,
+    )
+  }
+}
+
+function expectRaw(response, name, expected) {
+  const value = String(response.headers[name] ?? '')
+  if (!value.includes(expected)) {
+    throw failure(`${response.path}: the ${name} header is "${value}", without "${expected}".`)
+  }
+}
+
 // The API reads the Pokédex and writes the accounts; it can neither change the Pokédex nor the schema.
+// The owner, which runs the migrations, is no superuser either.
 async function checkDatabaseRole() {
   const sql = (query) =>
     compose(
@@ -103,11 +232,29 @@ async function checkDatabaseRole() {
       '--command',
       query,
     )
-  const [read, write, schema] = await Promise.all([
+  const [read, write, schema, superusers] = await Promise.all([
     sql('SELECT count(*) FROM species'),
     sql('DELETE FROM species'),
     sql('CREATE TABLE intruder (id INT)'),
+    sql("SELECT string_agg(rolname, ',' ORDER BY rolname) FROM pg_roles WHERE rolsuper"),
   ])
+  if (superusers.output.trim() !== 'postgres') {
+    throw failure(`Superusers of the database: ${superusers.output.trim()}, not postgres alone.`)
+  }
+  // Over the network, even from the container itself, the superuser is refused before any password.
+  const remote = await compose(
+    'exec',
+    '-T',
+    'database',
+    'psql',
+    '--host=127.0.0.1',
+    '--username=postgres',
+    '--no-password',
+    '--command=SELECT 1',
+  )
+  if (remote.passed || !remote.output.includes('rejects connection')) {
+    throw failure(`The superuser may connect over the network:\n${remote.output}`)
+  }
   if (!read.passed) {
     throw failure(read.output)
   }
@@ -120,7 +267,7 @@ async function checkDatabaseRole() {
     }
   }
 
-  return 'reads, writes only the accounts'
+  return 'reads, writes only the accounts; owner without superuser'
 }
 
 // PHP runs as www-data, which cannot read the password of the owner of the database.
@@ -137,7 +284,26 @@ async function checkSecrets() {
     throw failure(`www-data can read the password of the owner of the database:\n${read.output}`)
   }
 
-  return 'root only'
+  // The password of the superuser is out of reach of the app, even of its root.
+  const files = await compose('exec', '-T', 'app', 'find', '/run/secrets')
+  if (!files.passed || files.output.includes('admin')) {
+    throw failure(`The app sees the password of the superuser of the database:\n${files.output}`)
+  }
+
+  // Once the database is created, PostgreSQL runs without the password of the owner in its environment.
+  const environment = await compose(
+    'exec',
+    '-T',
+    '--user=postgres',
+    'database',
+    'cat',
+    '/proc/1/environ',
+  )
+  if (!environment.passed || environment.output.includes('POKEDEX_OWNER_PASSWORD')) {
+    throw failure('PostgreSQL keeps the password of the owner in its environment.')
+  }
+
+  return 'root only; superuser out of reach of the app'
 }
 
 async function get(path) {

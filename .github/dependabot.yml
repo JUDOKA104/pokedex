@@ -1,0 +1,52 @@
+# The actions and the base images are pinned to an exact version (a commit, a digest): what ran yesterday runs
+# today, and a hijacked tag cannot slip other code into the build. Dependabot proposes the updates, security
+# fixes first, as pull requests that go through the CI like any other.
+version: 2
+
+updates:
+  - package-ecosystem: github-actions
+    directories: ['/', '/.github/actions/*']
+    schedule:
+      interval: weekly
+    groups:
+      actions:
+        patterns: ['*']
+    commit-message:
+      prefix: build(actions)
+
+  - package-ecosystem: docker
+    directories: ['/docker/prod', '/docker/dev/api', '/docker/dev/web']
+    schedule:
+      interval: weekly
+    groups:
+      images:
+        patterns: ['*']
+    commit-message:
+      prefix: build(docker)
+
+  - package-ecosystem: docker-compose
+    directory: /
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: build(docker)
+
+  - package-ecosystem: composer
+    directory: /apps/api
+    schedule:
+      interval: weekly
+    groups:
+      api:
+        update-types: [minor, patch]
+    commit-message:
+      prefix: build(api)
+
+  - package-ecosystem: npm
+    directories: ['/', '/apps/web']
+    schedule:
+      interval: weekly
+    groups:
+      web:
+        update-types: [minor, patch]
+    commit-message:
+      prefix: build(web)

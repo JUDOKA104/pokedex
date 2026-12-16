@@ -1,5 +1,5 @@
 # Development image of the API: PHP 8.5 behind Apache. The code is mounted at runtime (see compose.dev.yaml).
-FROM php:8.5-apache
+FROM php:8.5-apache@sha256:256c25149bca6639f538ece3c5dda90684409227dec546b87ca174950569b8f1
 
 COPY --from=ghcr.io/mlocati/php-extension-installer:latest /usr/bin/install-php-extensions /usr/local/bin/
 COPY --from=composer:2 /usr/bin/composer /usr/local/bin/composer

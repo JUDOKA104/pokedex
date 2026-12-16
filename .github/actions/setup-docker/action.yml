@@ -6,7 +6,7 @@ runs:
   steps:
     # The Node of .nvmrc, for the scripts of docker/: not the one preinstalled on the runner.
     - name: Set up Node
-      uses: actions/setup-node@v5
+      uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
       with:
         node-version-file: .nvmrc
 
@@ -17,7 +17,7 @@ runs:
     # The default builder of the runner (Docker 29, containerd image store) reads and writes the GitHub Actions
     # cache itself, and builds straight into Docker: no builder container to start, no image to export and load.
     - name: Build the images
-      uses: docker/bake-action@v7
+      uses: docker/bake-action@59cb1203cd42bcefd40a1b6d73b589e48c86040e # v7.5.0
       with:
         source: .
         files: compose.dev.yaml

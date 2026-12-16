@@ -24,7 +24,7 @@ Prérequis : Docker Desktop (ou Docker Engine avec Compose).
 docker compose up --detach --wait   # télécharge l'image, puis démarre PostgreSQL et le site
 ```
 
-Puis ouvrir http://localhost:8080. Rien à régler : les mots de passe sont tirés au hasard au premier démarrage, et gardés dans un volume Docker. L'image [`judoka104/pokedex`](https://hub.docker.com/r/judoka104/pokedex) contient le site, l'API, les données et les médias ; `docker compose up --detach --wait --build` la construit depuis ce dépôt. `docker compose down` arrête le Pokédex (`--volumes` efface aussi la base).
+Puis ouvrir http://localhost:8080 (`PORT=80` le sert sur http://localhost, si le port 80 est libre). Rien à régler : les mots de passe sont tirés au hasard au premier démarrage, et gardés dans un volume Docker. L'image [`judoka104/pokedex`](https://hub.docker.com/r/judoka104/pokedex) contient le site, l'API, les données et les médias ; `docker compose up --detach --wait --build` la construit depuis ce dépôt. `docker compose down` arrête le Pokédex (`--volumes` efface aussi la base).
 
 Sur une machine de dev, `.env` fait de `docker compose` la stack de dev : ajouter `--file compose.yaml` pour lancer la production. Mise en ligne, sécurité et publication de l'image : voir [docs/architecture.md](docs/architecture.md#production).
 
@@ -38,8 +38,8 @@ docker compose up --detach --wait   # construit les images, puis démarre Postgr
 docker compose exec api php bin/console pokeapi:import   # remplit la base depuis PokéAPI (une trentaine de secondes)
 npm install && node media/build.mjs  # images en AVIF et WebP, GIF animés et cris : servis par le site (4 min la première fois)
 docker compose exec api php bin/console pokedex:export   # garde le tout dans apps/api/data/pokedex.gz
-node docker/qa.mjs                   # démarre la stack si besoin, puis vérifie chaque service
-node docker/qa-production.mjs        # construit l'image de production, puis la vérifie à part
+node docker/qa.mjs                   # démarre la stack si besoin, vérifie chaque service et lance les parcours
+node docker/qa-production.mjs        # construit l'image de production, puis la vérifie à part (Lighthouse compris)
 docker compose down                  # arrête la stack (ajouter --volumes pour vider la base)
 ```
 
@@ -49,11 +49,11 @@ L'import copie les 1 025 espèces et leurs 1 351 formes (régionales, Méga-Évo
 
 `node media/build.mjs` télécharge chaque image et chaque cri une fois, les convertit et les enregistre : l'API renvoie alors nos adresses (`/media/…`) au lieu de celles de GitHub. Les téléchargements restent dans `.cache/media` : une nouvelle passe ne traite que ce qui a changé. Tant qu'une image n'est pas traitée, l'API renvoie sa source. Avec l'archive de `pokedex:export`, une base vide se remplit seule au démarrage de l'API, sans PokéAPI ([détails](docs/architecture.md#archive)).
 
-| Service               | Adresse                                                    |
-| --------------------- | ---------------------------------------------------------- |
-| Front (Vite)          | http://localhost:5173                                      |
-| API (Apache, Symfony) | http://localhost:8080/api/pokedex                          |
-| PostgreSQL            | `localhost:5433`, base `pokedex`, identifiants dans `.env` |
+| Service               | Adresse                                                          |
+| --------------------- | ---------------------------------------------------------------- |
+| Front (Vite)          | http://localhost:5173 (`PORT=80` dans `.env` : http://localhost) |
+| API (Apache, Symfony) | http://localhost:8080/api/pokedex                                |
+| PostgreSQL            | `localhost:5433`, base `pokedex`, identifiants dans `.env`       |
 
 Aucun identifiant n'est versionné : `.env` est ignoré par Git, et `.env.example` liste les réglages attendus. Pour repartir d'identifiants neufs, supprimer `.env` et le volume de la base (`docker compose down --volumes`), puis relancer `node docker/init-env.mjs`.
 

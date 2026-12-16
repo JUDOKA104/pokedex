@@ -1,13 +1,14 @@
 # Development stack: PostgreSQL, the Symfony API behind Apache, and the React app on the Vite dev server.
 # Settings come from .env, which Git ignores: create it once with `node docker/init-env.mjs`. It also names
 # this file in COMPOSE_FILE, so that `docker compose` means this stack (compose.yaml is the production one).
-# Start the stack with `docker compose up --detach --wait`, then open http://localhost:5173.
+# Start the stack with `docker compose up --detach --wait`, then open http://localhost:5173 (PORT in .env: 80
+# gives http://localhost).
 # The code is mounted from apps/: changes apply without rebuilding the images.
 name: pokedex-dev
 
 services:
   database:
-    image: postgres:18-alpine
+    image: postgres:18-alpine@sha256:5a7b763f3942d5a6fb42d1d966db8b86de69dfb6ebe7a95670231bc110622a9d
     environment:
       POSTGRES_DB: ${POSTGRES_DB:?Missing in .env, see .env.example}
       POSTGRES_USER: ${POSTGRES_USER:?Missing in .env, see .env.example}
@@ -68,7 +69,8 @@ services:
       # A new node_modules volume is filled with the dependencies installed in the image.
       - web-node-modules:/app/node_modules
     ports:
-      - 127.0.0.1:5173:5173
+      # The hot reload of Vite connects to the port of the page: any port of the host works.
+      - 127.0.0.1:${PORT:-5173}:5173
     depends_on:
       - api
     healthcheck:

@@ -13,7 +13,7 @@ Navigateur ──► Apache ──┬─► /         fichiers du front React (b
 - Le front ne parle qu'à notre API, jamais directement à PokéAPI. Il est servi par la même adresse : pas de CORS, et des cookies de session limités au site.
 - PokéAPI n'est appelée qu'une fois, par la commande d'import, qui remplit PostgreSQL. L'application reste rapide et fonctionne même si PokéAPI est indisponible.
 - Les images et les cris sont servis par le site lui-même, une fois traités (voir [Médias](#médias)) : aucune requête vers un tiers.
-- En dev, Vite sert le front sur le port 5173 et redirige `/api` et `/media` vers Apache (voir `apps/web/vite.config.ts`). En production, Apache sert les trois (voir [Production](#production)).
+- En dev, Vite sert le front sur le port 5173 (`PORT` dans `.env` le change : `80` donne http://localhost) et redirige `/api` et `/media` vers Apache (voir `apps/web/vite.config.ts`). En production, Apache sert les trois (voir [Production](#production)).
 
 ## Stack Docker (dev)
 
@@ -33,7 +33,7 @@ localhost:5173 ──► web (node:24, Vite) ──/api──► api (php:8.5-ap
 - Apache compresse le JSON de l'API (Brotli, gzip sinon) : l'index du Pokédex passe de 500 Ko à 55 Ko.
 - Elle est décrite par `compose.dev.yaml`. Ses réglages (identifiants PostgreSQL, `APP_SECRET`) viennent de `.env` à la racine, ignoré par Git et généré par `node docker/init-env.mjs` à partir de `.env.example`. `.env` nomme aussi ce fichier (`COMPOSE_FILE`) : sur une machine de dev, `docker compose` veut dire cette stack. `compose.dev.yaml` refuse de démarrer s'il manque un réglage, et construit le `DATABASE_URL` de l'API à partir des mêmes valeurs. Relancer `node docker/init-env.mjs` ajoute à un `.env` existant les réglages apparus depuis, sans toucher aux autres.
 - Chaque service a un healthcheck : `docker compose up --wait` rend la main quand tout répond.
-- `node docker/qa.mjs` démarre la stack et vérifie l'API, la connexion à PostgreSQL et le front (page et proxy `/api`). La CI lance la même commande.
+- `node docker/qa.mjs` démarre la stack et vérifie l'API, la connexion à PostgreSQL et le front (page et proxy `/api`), puis lance les parcours dans le navigateur (voir [Qualité](#qualité)). Une base vide est d'abord importée depuis PokéAPI. La CI lance la même commande.
 
 ## Production
 
@@ -45,21 +45,31 @@ localhost:8080 ──► app (judoka104/pokedex : Apache, front compilé, Symfon
 
 `compose.yaml` lance le Pokédex sans aucun réglage : `docker compose up --detach --wait`, puis http://localhost:8080. L'image vient de Docker Hub ; `--build` la construit depuis le dépôt.
 
-| Service    | Image                   | Rôle                                                                                                          |
-| ---------- | ----------------------- | ------------------------------------------------------------------------------------------------------------- |
-| `secrets`  | `busybox`               | au premier démarrage, tire au hasard les deux mots de passe de la base et le secret de Symfony, puis s'arrête |
-| `database` | `postgres:18-alpine`    | données, dans le volume `database-data` ; aucun port ouvert vers l'extérieur                                  |
-| `app`      | `judoka104/pokedex:1.0` | joue les migrations, remplit une base vide, puis Apache sert le front, `/media` et `/api` sur le port 8080    |
+| Service    | Image                   | Rôle                                                                                                           |
+| ---------- | ----------------------- | -------------------------------------------------------------------------------------------------------------- |
+| `secrets`  | `busybox`               | au premier démarrage, tire au hasard les trois mots de passe de la base et le secret de Symfony, puis s'arrête |
+| `database` | `postgres:18-alpine`    | données, dans le volume `database-data` ; aucun port ouvert vers l'extérieur                                   |
+| `app`      | `judoka104/pokedex:1.0` | joue les migrations, remplit une base vide, puis Apache sert le front, `/media` et `/api` sur le port 8080     |
 
 - **Une seule image** (`docker/prod/Dockerfile`, en plusieurs étapes) : le front compilé par Vite, l'API sans ses outils de dev (classes listées une fois, `.env` compilé, cache préchauffé), et ce que la machine qui construit a produit : l'archive `apps/api/data/pokedex.gz` et les médias de `apps/api/public/media`. Une base vide se remplit depuis l'archive, sans PokéAPI. Sans archive (un clone neuf, la CI), l'image importe le Pokédex depuis PokéAPI à son premier démarrage (une quarantaine de secondes) et les images viennent de GitHub.
-- **Aucun secret dans le dépôt ni dans l'image** : le service `secrets` les écrit dans un volume, lisibles par root seulement. `docker compose down` les garde ; `down --volumes` efface la base et les secrets ensemble.
-- **Deux rôles PostgreSQL** : le propriétaire (`pokedex`) joue les migrations et l'import, au démarrage. Ensuite, PHP se connecte avec `pokedex_app` (`bin/console database:app-role`), qui lit le Pokédex et n'écrit que les comptes, les équipes, les sessions et les compteurs des limites. Il ne peut ni vider une table, ni changer le schéma, et une requête est coupée au bout de 10 secondes. Le point d'entrée lit les secrets en root ; PHP tourne en `www-data`, qui ne peut pas lire le mot de passe du propriétaire.
-- **Droits réduits** : le conteneur `app` perd toutes les capacités Linux sauf changer d'utilisateur, aucun processus ne peut en regagner (`no-new-privileges`), et le code appartient à root : `www-data` n'écrit que dans le cache de Symfony.
-- **En-têtes de sécurité** : Symfony pose ceux de l'API ; Apache pose ceux des pages et des fichiers, les mêmes que `vite preview` (CSP sans script ni style en ligne, `frame-ancestors 'none'`, HSTS…).
+- **Aucun secret dans le dépôt ni dans l'image** : le service `secrets` les écrit dans un volume, lisibles par root seulement. Le mot de passe du superutilisateur a son propre volume, que seule la base monte : même root dans `app` ne peut pas le lire. `docker compose down` les garde ; `down --volumes` efface la base et les secrets ensemble.
+- **Trois rôles PostgreSQL** : le superutilisateur `postgres` ne sert qu'à créer la base, à son premier démarrage (script `configs: database-owner` de `compose.yaml`), et n'est jamais accepté par le réseau. Le mot de passe du propriétaire ne passe par aucune ligne de commande, et PostgreSQL démarre sans lui dans son environnement. Son propriétaire, `pokedex`, n'est pas superutilisateur : il joue les migrations et l'import au démarrage, et crée le rôle de l'API. Ensuite, PHP se connecte avec `pokedex_app` (`bin/console database:app-role`), qui lit le Pokédex et n'écrit que les comptes, les équipes, les sessions, les navigateurs mémorisés et les compteurs des limites. Il ne peut ni vider une table, ni changer le schéma, et une requête est coupée au bout de 10 secondes. Le point d'entrée lit les secrets en root ; PHP tourne en `www-data`, qui ne peut pas lire le mot de passe du propriétaire. Une base créée avant ce découpage garde `pokedex` comme superutilisateur, ce que `database:app-role` signale à chaque démarrage : `docker compose down --volumes` la recrée.
+- **Droits réduits** : le conteneur `app` perd toutes les capacités Linux sauf changer d'utilisateur, aucun processus ne peut en regagner (`no-new-privileges`), et le code comme le conteneur compilé de Symfony appartiennent à root : `www-data` n'écrit que dans les pools de cache et les journaux. Les pools sont du code PHP : ils sont vidés à chaque démarrage, avant les commandes du propriétaire, pour qu'un fichier glissé là ne tourne jamais avec ses droits. PHP n'a ni envoi de fichier, ni ouverture d'URL comme fichier, ni fonction qui lance une commande (`exec`, `proc_open`…).
+- **Pages servies par Symfony** : Apache sert les fichiers qui existent (build, médias) et envoie le reste à Symfony. Pour une adresse du front, Symfony renvoie la page de Vite avec son titre, sa description, sa langue, ses liens `canonical` et `hreflang` et son aperçu de partage (Open Graph : nom, numéro, catégorie, texte et illustration d'un Pokémon). Une adresse qui ne montre rien répond 404, et les pages privées (compte, équipe, connexion) portent `noindex`. `/sitemap.xml` liste chaque page publique dans les deux langues ; `robots.txt` le donne aux moteurs de recherche sans rien lister d'autre : une liste de chemins interdits serait une carte pour un attaquant, et ce qui ne doit pas être indexé le dit lui-même (`noindex`). Le front ne change pas : React prend la page en main comme avant.
+- **En-têtes de sécurité** : Symfony pose ceux de tout ce qu'il sert, choisis par la route (une page, ou l'API avec `X-Robots-Tag: noindex`) ; Apache pose ceux des fichiers qu'il sert lui-même, jamais par-dessus une réponse de Symfony. Une adresse écrite autrement (`/%61pi/`) garde donc les en-têtes de l'API.
 - **Cache** : les fichiers du build et des médias ont un nom qui change avec leur contenu, gardés un an ; la page est revalidée à chaque visite. Les réponses de l'API gardées par le navigateur portent l'empreinte de son code (`?v=…`, calculée à la construction) : après une mise à jour, le nouveau front ne reçoit jamais une réponse de l'ancienne API.
 - **Journaux** : une ligne JSON par requête sur la sortie du conteneur (date, adresse IP, méthode, chemin sans paramètres, statut, taille, durée), comme le dit la politique de confidentialité ; les erreurs de Symfony en JSON sur la sortie d'erreur. `docker compose logs app` les montre.
-- **En ligne** : le site attend un proxy HTTPS devant lui. Le cookie de session est réservé à HTTPS (préfixe `__Host-`), sauf sur `localhost`, que les navigateurs traitent comme sûr. `TRUSTED_PROXIES` donne l'adresse du proxy, pour que l'API voie l'adresse du visiteur (limites de tentatives) et HTTPS ; `PORT` change le port (8080 par défaut).
-- `node docker/qa-production.mjs` construit l'image, démarre une stack à part (projet `pokedex-qa`, port 8090), vérifie les pages et leurs en-têtes, l'API, les droits du rôle `pokedex_app` et ceux des secrets, puis l'efface. La CI lance la même commande.
+- **En ligne** : le site attend un proxy HTTPS devant lui. Le cookie de session est réservé à HTTPS (préfixe `__Host-`), sauf sur `localhost`, que les navigateurs traitent comme sûr. Trois réglages, dans un fichier `.env` à côté de `compose.yaml` ou dans l'environnement :
+
+    | Variable          | Exemple                          | Rôle                                                                                                                                                                                                                                                                                      |
+    | ----------------- | -------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+    | `SITE_URL`        | `https://pokedex.example`        | l'adresse publique, dans les liens des pages, le sitemap, `robots.txt` et `security.txt` ; jamais l'en-tête `Host` d'une requête, que le client choisit                                                                                                                                   |
+    | `TRUSTED_HOSTS`   | `^pokedex\.example$,^localhost$` | les noms auxquels le site répond (`localhost` : son healthcheck) ; tout autre `Host` reçoit un `400`                                                                                                                                                                                      |
+    | `TRUSTED_PROXIES` | `172.18.0.0/16`                  | l'adresse du proxy, et elle seule : l'API voit alors l'adresse du visiteur (limites de tentatives) et HTTPS. Vide derrière un proxy, tous les visiteurs partagent les mêmes limites ; trop large (`0.0.0.0/0`), un client choisit son adresse en `X-Forwarded-For` et échappe aux limites |
+
+    `PORT` change le port (8080 par défaut) : `PORT=80` donne http://localhost, sans port dans les liens des pages.
+
+- `node docker/qa-production.mjs` construit l'image, démarre une stack à part (projet `pokedex-qa`, port 8090), vérifie les pages (titre, 404, sitemap) et leurs en-têtes, l'API, les droits du rôle `pokedex_app` (et que `postgres` est le seul superutilisateur) et ceux des secrets, rejoue les attaques de la section [Sécurité](#sécurité), lance les parcours dans le navigateur puis Lighthouse, et l'efface. La CI lance la même commande, sur les PR vers `main` et sur `main`.
 
 ### Publier l'image
 
@@ -194,16 +204,28 @@ Les données du Pokédex sont écrites en JSON par PostgreSQL (`json_build_objec
 
 ### Comptes et sécurité
 
-- **Session en cookie** `HttpOnly`, `SameSite=Lax`, préfixé `__Host-` en production (HTTPS, ce site seul) : le script d'une page ne peut pas le lire. « Se souvenir de moi » garde la connexion trente jours ; changer de mot de passe ou d'email déconnecte les autres navigateurs.
+- **Session en cookie** `HttpOnly`, `SameSite=Lax`, préfixé `__Host-` en production (HTTPS, ce site seul) : le script d'une page ne peut pas le lire. « Se souvenir de moi » garde la connexion trente jours : chaque navigateur mémorisé est une ligne en base (`rememberme_token`), effacée à la déconnexion, et la valeur de son cookie change à l'usage. La table ne garde que des empreintes (SHA-256) de la série et de la valeur : une fuite ne donne aucun cookie. Un cookie copié ne sert donc plus après la déconnexion, et la session qu'il a ouverte se termine avec lui ; s'il revient avec une valeur périmée (plus d'une minute, mesurée en base), quelqu'un en détient une copie, et tous les navigateurs mémorisés du compte sont déconnectés. Deux requêtes simultanées ne changent la valeur qu'une fois : le navigateur garde toujours une valeur connue. Changer de mot de passe ou d'email, ou supprimer le compte, les oublie aussi ; ceux qui ne sont pas revenus depuis trente jours sont effacés au démarrage.
 - **Mots de passe** : 12 caractères au moins, robustesse moyenne mesurée, refusés s'ils figurent dans une fuite connue (Have I Been Pwned, par empreinte partielle : le mot de passe ne quitte pas le serveur). Empreinte Argon2id.
 - **Limites de débit**, en base : 5 inscriptions par heure et par adresse IP, 5 tentatives de connexion par quart d'heure, 10 mots de passe faux par quart d'heure pour les actions sensibles, 30 écritures d'équipes d'affilée puis une toutes les deux secondes. Au-delà, `429` avec `Retry-After`.
-- **Falsification de requêtes (CSRF)** : une écriture doit venir du site lui-même (`Sec-Fetch-Site`, sinon `Origin`) et envoyer du JSON, qu'un autre site ne peut pas envoyer sans l'accord de l'API. Avec les cookies `SameSite`, cela fait trois verrous.
+- **Falsification de requêtes (CSRF)** : une écriture doit venir du site lui-même (`Sec-Fetch-Site`, sinon `Origin`) et envoyer du JSON, qu'un autre site ne peut pas envoyer sans l'accord de l'API. Avec les cookies `SameSite`, cela fait trois verrous. Ils gardent toute écriture, quelle que soit son adresse : le routeur décode `/%61pi/` en `/api/`, un test de l'adresse telle qu'écrite laisserait passer un formulaire d'un autre site.
+- **Requêtes coûteuses** : une inscription compte dans sa limite avant d'être vérifiée (la vérification interroge Have I Been Pwned, coupée au bout de 3 secondes) ; une équipe de mille membres est refusée par son nombre, sans mille contrôles ; Apache refuse un corps de plus de 64 Ko avant que PHP ne le lise. Les compteurs expirés sont effacés à chaque démarrage.
 - **Injection SQL** : chaque valeur reçue passe en paramètre lié (`?`, `:id`), jamais dans le texte d'une requête ; les identifiants d'une adresse sont contraints par la route (`[1-9]\d{0,4}`, jeton de 22 caractères).
 - **Injection de script (XSS)** : React échappe tout texte affiché, et le front n'insère jamais de HTML brut. La politique de contenu (CSP) de la page n'autorise que ses propres scripts, styles, polices et API, plus les images de PokéAPI : un script glissé dans la page ne s'exécuterait pas. Le nom d'une équipe partagée refuse les caractères de contrôle et ceux qui retournent le texte.
 - **En-têtes** : l'API ajoute à chaque réponse une CSP qui n'autorise rien, `nosniff`, le refus d'être affichée dans un cadre (clickjacking), une politique de référent stricte et, en HTTPS, HSTS. Apache tait sa version et celle de PHP ; les médias partent avec leur type exact et ne sont pas intégrables par un autre site.
-- **Redirection après connexion** : `?next=` n'accepte qu'une page de ce site (`//autre.site` et `/\autre.site` reviennent à l'accueil).
+- **Redirection après connexion** : `?next=` n'accepte qu'une page de ce site (`//autre.site`, `/\autre.site` et `/.//autre.site` reviennent à l'accueil).
+- **Sessions en base** : elles gardent une empreinte (CRC32C) de l'empreinte du mot de passe, jamais l'empreinte Argon2id elle-même : une fuite de la table des sessions ne donne rien à casser. Un mot de passe changé ailleurs termine toujours la session.
 - **Polices servies par le site** : aucune requête vers un service tiers, qui apprendrait chaque visite.
-- **Aucun envoi d'email** : l'adresse identifie le compte, elle n'est pas vérifiée. La confirmation d'adresse et la réinitialisation du mot de passe attendront un serveur d'envoi.
+- **Aucun envoi d'email** : l'adresse identifie le compte, elle n'est pas vérifiée. La confirmation d'adresse et la réinitialisation du mot de passe attendront un serveur d'envoi. Conséquence assumée : l'inscription dit qu'une adresse a déjà un compte (`409`), limitée à 5 essais par heure ; la connexion, elle, ne dit jamais si l'adresse existe.
+
+### Sécurité
+
+Ce qui protège le site, en plus des comptes ci-dessus. Pour signaler une faille : [SECURITY.md](../SECURITY.md), aussi annoncé par `/.well-known/security.txt` (RFC 9116).
+
+- **Origine fixe** : les liens absolus (canonical, hreflang, Open Graph, sitemap, `robots.txt`, `security.txt`) viennent de `SITE_URL`, jamais de l'en-tête `Host` : une requête ne peut pas glisser un autre site dans une page mise en cache. `TRUSTED_HOSTS` refuse en plus tout autre nom.
+- **Pages 404** : l'adresse demandée n'est jamais recopiée dans la page, et le remplissage de la page n'interprète pas ce qu'il insère (`$1` dans un nom reste du texte).
+- **Chaîne d'approvisionnement** : les actions GitHub sont épinglées par leur commit, les images de base par leur empreinte (`@sha256:…`) ; Dependabot propose chaque semaine leurs mises à jour et celles de Composer et npm. `composer audit` et `npm audit` font partie de `php bin/qa` et `npm run qa` : une dépendance livrée avec une faille connue bloque la PR. La CI ne garde pas son jeton Git après le checkout (`persist-credentials: false`) et n'a que le droit de lire le dépôt.
+- **Vérifié sur l'image** : `qa-production.mjs` rejoue un `Host` choisi par l'attaquant, une adresse de l'API encodée, un formulaire d'un autre site vers une adresse encodée, un corps de 100 Ko, `TRACE`, `/.env`, et vérifie les en-têtes des fichiers servis par Apache et `security.txt`. Il vérifie aussi que `postgres` est le seul superutilisateur, refusé par le réseau, et que son mot de passe est hors de portée de `app`.
+- **Limites connues** : l'inscription dit qu'une adresse a déjà un compte (voir plus haut), faute d'envoi d'emails. Un ancien `APP_SECRET` de dev figure dans l'historique Git : il n'a jamais servi en production, qui tire le sien au hasard.
 
 ## Front
 
@@ -238,19 +260,20 @@ Une application React d'une seule page, avec React Router : chaque écran a son 
 pokedex/
 ├── apps/
 │   ├── api/                  API Symfony
-│   │   ├── config/           configuration des bundles, routes (préfixe /api)
+│   │   ├── config/           configuration des bundles, routes (/api, et les pages en production)
 │   │   ├── src/
 │   │   │   ├── Command/      commandes console (import PokéAPI)
-│   │   │   ├── Controller/   un dossier par domaine (Pokedex, Account, Team), réponses JSON
+│   │   │   ├── Controller/   un dossier par domaine (Pokedex, Account, Team), réponses JSON ; Page/ hors de /api
 │   │   │   ├── Dto/          saisies reçues par l'API, et leurs règles de validation
 │   │   │   ├── Entity/       entités Doctrine (Pokédex en lecture seule : seul l'import l'écrit)
 │   │   │   ├── Enum/         valeurs fermées : langues, nature de forme, catégorie de capacité…
-│   │   │   ├── EventListener/ erreurs problem+json, protection CSRF, en-têtes de sécurité
+│   │   │   ├── EventListener/ erreurs problem+json, protection CSRF, en-têtes de sécurité, limite des inscriptions
 │   │   │   ├── Http/         format des erreurs, cache HTTP des données du Pokédex
 │   │   │   ├── Migrations/   schéma de la base, versionné (Doctrine Migrations)
+│   │   │   ├── Page/         titre, description, statut et liens de chaque adresse du front
 │   │   │   ├── Query/        lectures écrites en SQL, qui rendent du JSON
 │   │   │   ├── Repository/   requêtes en base
-│   │   │   ├── Security/     réponses JSON de la connexion et de la déconnexion
+│   │   │   ├── Security/     réponses JSON de la connexion, navigateurs mémorisés (empreintes, copie détectée)
 │   │   │   ├── Service/      logique métier
 │   │   │   │   ├── Account/  inscription, changement d'email et de mot de passe, suppression
 │   │   │   │   ├── Archive/  export du Pokédex en un fichier, et son chargement
@@ -264,6 +287,8 @@ pokedex/
 │   │       ├── Api/          l'API appelée comme le fait le front : requêtes JSON, cookies
 │   │       └── Fixtures/     réponses PokéAPI réduites, servies aux tests à la place du réseau
 │   └── web/                  front React
+│       ├── e2e/              parcours dans le navigateur (Playwright, axe), du téléphone à l'ultra-wide
+│       ├── scripts/          contrôles du front, et Lighthouse
 │       └── src/
 │           ├── app/          point d'entrée, routes, en-tête et pied de page
 │           ├── features/     une fonctionnalité par dossier : pokedex, pokemon, team, account, search
@@ -275,8 +300,8 @@ pokedex/
 │   ├── dev/web/              image de dev du front : Node, Vite
 │   ├── prod/                 image de production : Dockerfile, Apache, PHP, point d'entrée
 │   ├── init-env.mjs          génère .env (identifiants aléatoires)
-│   ├── qa.mjs                vérification de la stack de dev
-│   └── qa-production.mjs     vérification de l'image de production
+│   ├── qa.mjs                vérification de la stack de dev, parcours compris
+│   └── qa-production.mjs     vérification de l'image de production, parcours et Lighthouse compris
 ├── docs/                     architecture, conventions, design d'origine
 ├── media/                    traitement des images et des cris (sharp), et ses tests
 ├── scripts/                  contrôles des scripts du dépôt (hors apps/), et leurs outils communs
@@ -306,7 +331,13 @@ Les dossiers apparaissent au fil des fonctionnalités : un dossier vide n'est pa
 | ---------------------------- | ------------------------------------------------------------------------------- | ----------------------------- | ---------------------------------------------------- |
 | Style                        | PHP-CS-Fixer (règles Symfony + risky)                                           | Prettier                      | Prettier (aussi YAML et Markdown)                    |
 | Analyse statique             | PHPStan niveau max                                                              | TypeScript strict, oxlint     | oxlint                                               |
+| Dépendances                  | `composer audit` (paquets livrés)                                               | `npm audit` (paquets livrés)  | —                                                    |
 | Tests                        | PHPUnit, sur PostgreSQL (une transaction annulée par test), API appelée en HTTP | Vitest + Testing Library      | `node:test`, à côté du script testé (aussi `media/`) |
 | Tout d'un coup, en parallèle | `php bin/qa`, dans `apps/api`                                                   | `npm run qa`, dans `apps/web` | `npm run qa`, à la racine                            |
 
 Le front et les scripts du dépôt partagent le même style : `.prettierrc.json` et `.nvmrc` sont à la racine. La stack de dev se vérifie avec `node docker/qa.mjs`, l'image de production avec `node docker/qa-production.mjs`, depuis la racine.
+
+Les deux lancent aussi, contre la stack qu'ils ont démarrée :
+
+- **Les parcours** (`apps/web/e2e`, Playwright) : chercher un Pokémon et ouvrir sa page, changer de langue, une adresse qui n'existe pas, les pages légales, composer une équipe et l'exporter pour Showdown, créer un compte puis le supprimer. Chacun tourne sur téléphone, tablette, laptop et écran ultra-wide (3440 px), sans défilement horizontal, et axe vérifie chaque écran (WCAG 2.2 AA, aucune faute tolérée). `npm run e2e` dans `apps/web` les relance seuls contre la stack de dev ; la première fois, `npx playwright install chromium` installe le navigateur.
+- **Lighthouse** (`apps/web/scripts/lighthouse.ts`, image de production seulement : le serveur de Vite n'est pas rapide) : l'accueil et une page Pokémon, comme sur un téléphone en 4G lente. Accessibilité, bonnes pratiques et SEO à 100, performance à 75 au moins (médiane de trois mesures : ce score varie d'un passage à l'autre).

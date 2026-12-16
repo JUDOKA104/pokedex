@@ -58,3 +58,17 @@ test('reports a job that stopped before its checks', () => {
     /\| `api` \| Job \| \| \*\*Cancelled\*\* \| Stopped before the checks/,
   )
 })
+
+test('passes when a job was skipped on purpose, and says so', () => {
+  const report = qualityReport({
+    web: job('Web', 'success', [check('Lint', true)]),
+    production: { result: 'skipped', outputs: {} },
+  })
+
+  assert.equal(report.passed, true)
+  assert.equal(
+    report.headline,
+    '**Passed.** 1 of 1 checks passed, in 1 job. Skipped: `production`.',
+  )
+  assert.doesNotMatch(report.summary, /\| `production` \| Job/)
+})
