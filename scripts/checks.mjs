@@ -79,13 +79,14 @@ export function runCommand(command, args) {
 }
 
 /**
- * Runs a script of the package.json in the current folder, as runCommand() does.
+ * Runs a script of a package.json, as runCommand() does.
  *
  * @param {string} script such as "lint"
+ * @param {string} [cwd] the folder of the package.json: the current one by default
  */
-export function runScript(script) {
+export function runScript(script, cwd = process.cwd()) {
   // Through the shell: npm is a batch file on Windows.
-  return collect('npm', spawn(`npm run --silent ${script}`, { shell: true }))
+  return collect('npm', spawn(`npm run --silent ${script}`, { shell: true, cwd }))
 }
 
 /**

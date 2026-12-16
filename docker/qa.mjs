@@ -1,24 +1,38 @@
 // Starts the Docker stack, then checks that every service answers: the API, its database, and the web app.
+// Then it runs the journeys of a visitor in a real browser (apps/web/e2e), on four screen sizes, with axe.
 // Same entry point locally and in CI: `node docker/qa.mjs` from the root of the repository.
 // `--no-build` reuses the images already built (in CI, from the build cache).
 // In GitHub Actions, it also publishes the results as a step output, read by the CI job.
-import { failure, plural, publish, runCheck, runCommand } from '../scripts/checks.mjs'
+import {
+  failure,
+  lastLines,
+  plural,
+  publish,
+  runCheck,
+  runCommand,
+  runScript,
+} from '../scripts/checks.mjs'
 
 const API_URL = 'http://localhost:8080'
-const WEB_URL = 'http://localhost:5173'
+// The port of the web app comes from .env (PORT): read from the stack once it is up.
+let WEB_URL = 'http://localhost:5173'
 
 const build = !process.argv.includes('--no-build')
 
-// The stack must be up before the other checks, which then run in parallel.
+// The stack must be up before the other checks, which then run in parallel. The journeys need every service.
 const start = await runCheck('Stack start', 'Docker Compose', startStack)
-const others = start.passed
+const services = start.passed
   ? await Promise.all([
       runCheck('API', 'Apache, Symfony', checkApi),
       runCheck('Database', 'PostgreSQL, Doctrine', checkDatabase),
       runCheck('Web app', 'Vite', checkWebApp),
     ])
   : []
-await publish('Stack', [start, ...others])
+const journeys =
+  start.passed && services.every((result) => result.passed)
+    ? [await runCheck('Browser journeys', 'Playwright, axe', checkJourneys)]
+    : []
+await publish('Stack', [start, ...services, ...journeys])
 
 async function startStack() {
   const up = await runCommand('docker', [
@@ -38,6 +52,12 @@ async function startStack() {
   }
 
   const services = await runCommand('docker', ['compose', 'ps', '--services', '--status=running'])
+  const port = await runCommand('docker', ['compose', 'port', 'web', '5173'])
+  const published = /:(\d+)\s*$/.exec(port.output)?.[1]
+  if (published) {
+    WEB_URL = published === '80' ? 'http://localhost' : `http://localhost:${published}`
+    process.env.E2E_BASE_URL = WEB_URL
+  }
 
   return `${plural(services.output.trim().split('\n').length, 'service')} healthy`
 }
@@ -83,6 +103,27 @@ async function checkWebApp() {
   }
 
   return 'page and /api proxy: ok'
+}
+
+// What a visitor does, in Chromium: an empty Pokédex (a fresh clone, the CI) is first imported from PokéAPI.
+async function checkJourneys() {
+  const symfony = (...args) =>
+    runCommand('docker', ['compose', 'exec', '-T', 'api', 'php', 'bin/console', ...args])
+  const pokedex = await symfony('pokeapi:import', '--if-empty', '--no-interaction')
+  if (!pokedex.passed) {
+    throw failure(lastLines(pokedex.output, 20))
+  }
+  // The journeys create an account: the limit of five an hour would stop a developer who runs them again.
+  await symfony('cache:pool:clear', 'cache.limits')
+
+  const run = await runScript('e2e', 'apps/web')
+  if (!run.passed) {
+    throw failure(
+      `${lastLines(run.output, 60)}\nFirst run? Install the browser, in apps/web: npx playwright install chromium`,
+    )
+  }
+
+  return /(\d+) passed/.exec(run.output)?.[0] ?? 'passed'
 }
 
 async function fetchText(url) {

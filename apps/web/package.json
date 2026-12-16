@@ -17,6 +17,9 @@
     "typecheck": "tsc -b",
     "test": "vitest run",
     "test:watch": "vitest",
+    "e2e": "playwright test",
+    "lighthouse": "node scripts/lighthouse.ts",
+    "audit:shipped": "npm audit --omit=dev",
     "qa": "node scripts/qa.ts"
   },
   "dependencies": {
@@ -28,6 +31,8 @@
     "react-router": "^8.5.4"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
+    "@playwright/test": "^1.66.0",
     "@testing-library/jest-dom": "^8.0.0",
     "@testing-library/react": "^16.3.3",
     "@testing-library/user-event": "^14.6.15",
@@ -36,6 +41,7 @@
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.1",
     "jsdom": "^29.1.1",
+    "lighthouse": "^13.8.0",
     "oxlint": "^1.97.0",
     "prettier": "^3.10.3",
     "typescript": "~7.0.2",
