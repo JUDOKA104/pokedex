@@ -8,7 +8,8 @@ export function safeNext(next: string | null, home = '/'): string {
   }
   try {
     const target = new URL(next, window.location.origin)
-    return target.origin === window.location.origin
+    // "/.//evil.example" stays on the origin, but its path, "//evil.example", would leave it once followed.
+    return target.origin === window.location.origin && !target.pathname.startsWith('//')
       ? target.pathname + target.search + target.hash
       : home
   } catch {

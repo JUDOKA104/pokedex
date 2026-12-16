@@ -64,13 +64,11 @@ function NeighbourLink({ neighbour, shiny, label, side }: LinkProps) {
   const picture = entry ? stillSprite(entry, shiny) : null
 
   return (
-    <Link
-      to={path(`/pokemon/${neighbour.slug}`)}
-      className={side}
-      aria-label={`${label} : ${neighbour.name}`}
-    >
+    <Link to={path(`/pokemon/${neighbour.slug}`)} className={side}>
       {side === 'previous' && <CaretLeftIcon size={16} weight="bold" aria-hidden />}
       {picture && <img src={picture} alt="" width={32} height={32} />}
+      {/* Read before the visible text, which a voice command can then say to follow the link. */}
+      <span className="sr-only">{label} : </span>
       <span>
         <small>{entry && dexNumber(entry.species)}</small> {neighbour.name}
       </span>

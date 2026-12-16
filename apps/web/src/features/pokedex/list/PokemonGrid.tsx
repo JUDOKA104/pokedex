@@ -12,6 +12,9 @@ import { PokemonCard } from './PokemonCard'
 /** On one long page, the cards come by batches as the end of the page nears. */
 const BATCH = 48
 
+/** The cards on screen before any scroll, on a wide screen: their pictures load first. */
+const FIRST_ROW = 8
+
 /** How many cards each visited long list showed: back on it, it is as long as it was, at the same place. */
 const shownByVisit = new Map<string, number>()
 
@@ -70,10 +73,11 @@ export function PokemonGrid({ entries, shiny, animated, all, page, onPage, onSho
   return (
     <>
       <ul className={`grid${animated ? ' animated' : ''}`}>
-        {visible.map((entry) => (
+        {visible.map((entry, index) => (
           <PokemonCard
             key={entry.id}
             entry={entry}
+            priority={index < FIRST_ROW}
             shiny={shiny}
             animated={animated}
             inTeam={team.has(entry.id)}

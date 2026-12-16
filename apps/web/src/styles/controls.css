@@ -50,14 +50,16 @@
 }
 
 /* The one button that destroys something for good: only inside a dialog that asked first. */
+/* White text keeps a contrast well above 4.5:1, even half faded in with its dialog: 5.4:1, then 6.9:1. */
 .btn.destructive {
-  background: #d93b30;
-  border-color: #d93b30;
+  background: #c4342a;
+  border-color: #c4342a;
   color: #fff;
 }
 
 .btn.destructive:hover {
-  background: #e84a3f;
+  background: #a82b22;
+  border-color: #a82b22;
 }
 
 .btn.small {
