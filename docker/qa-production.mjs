@@ -232,10 +232,11 @@ async function checkDatabaseRole() {
       '--command',
       query,
     )
-  const [read, write, schema, superusers] = await Promise.all([
+  const [read, write, schema, journal, superusers] = await Promise.all([
     sql('SELECT count(*) FROM species'),
     sql('DELETE FROM species'),
     sql('CREATE TABLE intruder (id INT)'),
+    sql('DELETE FROM admin_action'),
     sql("SELECT string_agg(rolname, ',' ORDER BY rolname) FROM pg_roles WHERE rolsuper"),
   ])
   if (superusers.output.trim() !== 'postgres') {
@@ -261,13 +262,28 @@ async function checkDatabaseRole() {
   for (const [what, result] of [
     ['DELETE FROM species', write],
     ['CREATE TABLE', schema],
+    ['DELETE FROM admin_action (the journal of the administration)', journal],
   ]) {
     if (result.passed || !result.output.includes('permission denied')) {
       throw failure(`The role of the API may run ${what}:\n${result.output}`)
     }
   }
 
-  return 'reads, writes only the accounts; owner without superuser'
+  // The console of the image (an administrator is named with it) reaches the database as the API.
+  const console = await compose(
+    'run',
+    '--rm',
+    '--no-deps',
+    'app',
+    'console',
+    'app:user:admin',
+    'nobody@example.invalid',
+  )
+  if (console.passed || !console.output.includes('No account uses nobody@example.invalid')) {
+    throw failure(`The console of the image does not reach the database:\n${console.output}`)
+  }
+
+  return 'reads, writes only the accounts, journal append-only; owner without superuser; console ok'
 }
 
 // PHP runs as www-data, which cannot read the password of the owner of the database.
