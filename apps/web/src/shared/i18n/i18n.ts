@@ -51,6 +51,16 @@ export function formatDate(iso: string, locale: Locale): string {
   })
 }
 
+export function formatDateTime(iso: string, locale: Locale): string {
+  return new Date(iso).toLocaleString(locale === 'fr' ? 'fr-FR' : 'en-GB', {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  })
+}
+
 /** The texts of the current language, for code that runs outside of a component. */
 export function getMessages(): Messages {
   return MESSAGES[localeStore.get()]

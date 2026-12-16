@@ -243,6 +243,16 @@
   border-color: rgb(255 138 122 / 70%);
 }
 
+/* A code to type (sign-in, two-factor set-up): digits easy to tell apart. */
+.field input.code-input {
+  font:
+    600 20px/1 ui-monospace,
+    'Cascadia Code',
+    Consolas,
+    monospace;
+  letter-spacing: 0.2em;
+}
+
 .field .hint {
   margin: 0;
   color: var(--ink3);
