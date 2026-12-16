@@ -7,6 +7,8 @@ import { DeleteAccount } from './DeleteAccount'
 import { EmailForm } from './EmailForm'
 import { PasswordForm } from './PasswordForm'
 import { useAccount } from './session'
+import { SignOutEverywhere } from './SignOutEverywhere'
+import { TwoFactorPanel } from './TwoFactorPanel'
 import './account.css'
 
 export function AccountPage() {
@@ -47,8 +49,10 @@ export function AccountPage() {
         <div className="account-column">
           <EmailForm current={account.email} />
           <PasswordForm email={account.email} />
+          <TwoFactorPanel account={account} />
         </div>
         <div className="account-column">
+          <SignOutEverywhere />
           <DataPanel />
           <DeleteAccount email={account.email} />
         </div>

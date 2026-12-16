@@ -75,6 +75,7 @@
 }
 
 .account-form .panel-head,
+.account-security .panel-head,
 .account-data .panel-head,
 .account-danger .panel-head {
   flex-direction: column;
@@ -108,6 +109,7 @@
 }
 
 .account-data,
+.account-security,
 .account-danger {
   display: flex;
   flex-direction: column;
@@ -148,6 +150,77 @@
   justify-content: flex-start;
 }
 
+.account-security .account-submit {
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.account-current .state {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.account-current .state.on {
+  color: var(--success);
+}
+
+.two-factor-scan {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px 20px;
+}
+
+.qr-code {
+  flex: none;
+  width: 176px;
+  aspect-ratio: 1;
+  border-radius: 12px;
+  background: #fff;
+}
+
+.two-factor-key {
+  display: flex;
+  flex: 1 1 180px;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.two-factor-key span {
+  color: var(--ink3);
+  font-size: 13px;
+}
+
+.two-factor-key code,
+.backup-codes code {
+  font:
+    600 15px/1.4 ui-monospace,
+    'Cascadia Code',
+    Consolas,
+    monospace;
+  letter-spacing: 0.04em;
+  overflow-wrap: anywhere;
+}
+
+.backup-codes ol {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px 20px;
+  margin: 0;
+  padding: 14px 16px 14px 36px;
+  border-radius: 14px;
+  background: var(--s2);
+}
+
+.backup-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 14px;
+}
+
 .dialog-form {
   display: flex;
   flex-direction: column;
@@ -169,4 +242,15 @@
   .account-submit .btn {
     width: 100%;
   }
+}
+
+.qr-code.failed {
+  display: grid;
+  place-items: center;
+  margin: 0;
+  padding: 16px;
+  color: var(--ink2);
+  font-size: 14px;
+  text-align: center;
+  background: var(--s2);
 }

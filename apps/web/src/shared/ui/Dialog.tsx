@@ -11,13 +11,23 @@ interface Props {
   onClose: () => void
   /** While an action runs, the dialog stays open. */
   busy?: boolean
+  /** Without Cancel: when the actions are the only way on (codes to keep, shown once). */
+  hideCancel?: boolean
 }
 
 /**
  * A question asked inside the page, in the design of the app, never a window of the browser.
  * The native modal dialog keeps the focus inside, makes the page behind inert and closes on Escape.
  */
-export function Dialog({ open, title, children, actions, onClose, busy = false }: Props) {
+export function Dialog({
+  open,
+  title,
+  children,
+  actions,
+  onClose,
+  busy = false,
+  hideCancel = false,
+}: Props) {
   const { t } = useI18n()
   const dialog = useRef<HTMLDialogElement>(null)
 
@@ -45,9 +55,11 @@ export function Dialog({ open, title, children, actions, onClose, busy = false }
           <h2 id="dialog-title">{title}</h2>
           {children}
           <div className="dialog-actions">
-            <button type="button" className="btn small" onClick={onClose} disabled={busy}>
-              {t.common.cancel}
-            </button>
+            {!hideCancel && (
+              <button type="button" className="btn small" onClick={onClose} disabled={busy}>
+                {t.common.cancel}
+              </button>
+            )}
             {actions}
           </div>
         </div>

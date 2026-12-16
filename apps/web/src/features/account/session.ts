@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react'
 import { request } from '@/shared/api/client'
-import type { Account, Locale } from '@/shared/api/types'
+import type { Account, Locale, TwoFactorSetUp } from '@/shared/api/types'
 
 /*
  * Who is signed in. The session lives in an HttpOnly cookie, out of reach of this code:
@@ -29,10 +29,19 @@ export function loadSession(): Promise<Account | null> {
   return checked
 }
 
-export async function signIn(email: string, password: string, remember: boolean): Promise<Account> {
+/**
+ * With two-factor sign-in on, the API first answers "two_factor_required": the page asks for the code,
+ * then sends the three again.
+ */
+export async function signIn(
+  email: string,
+  password: string,
+  remember: boolean,
+  code?: string,
+): Promise<Account> {
   const signedIn = await request<Account>('/api/auth/login', {
     method: 'POST',
-    body: { email, password, remember },
+    body: { email, password, remember, ...(code === undefined ? {} : { code }) },
   })
   setAccount(signedIn)
 
@@ -87,6 +96,45 @@ export function changePassword(currentPassword: string, newPassword: string): Pr
 /** Deletes the account and its teams, then ends the session. */
 export async function deleteAccount(password: string): Promise<void> {
   await request<void>('/api/account', { method: 'DELETE', body: { password } })
+  setAccount(null)
+}
+
+/** A new secret for the app: two-factor sign-in turns on once a first code confirms it. */
+export function setUpTwoFactor(password: string): Promise<TwoFactorSetUp> {
+  return request<TwoFactorSetUp>('/api/account/two-factor', { method: 'POST', body: { password } })
+}
+
+/** Signs out the other browsers of the account; this one stays signed in. */
+export async function enableTwoFactor(code: string): Promise<string[]> {
+  const enabled = await request<{ account: Account; backupCodes: string[] }>(
+    '/api/account/two-factor',
+    { method: 'PUT', body: { code } },
+  )
+  setAccount(enabled.account)
+
+  return enabled.backupCodes
+}
+
+/** The former backup codes stop working. */
+export async function replaceBackupCodes(password: string): Promise<string[]> {
+  const replaced = await request<{ account: Account; backupCodes: string[] }>(
+    '/api/account/two-factor/backup-codes',
+    { method: 'POST', body: { password } },
+  )
+  setAccount(replaced.account)
+
+  return replaced.backupCodes
+}
+
+export async function disableTwoFactor(password: string): Promise<void> {
+  setAccount(
+    await request<Account>('/api/account/two-factor', { method: 'DELETE', body: { password } }),
+  )
+}
+
+/** Ends every session and remembered browser of the account, this one included. */
+export async function signOutEverywhere(): Promise<void> {
+  await request<void>('/api/account/sign-out-everywhere', { method: 'POST' })
   setAccount(null)
 }
 
