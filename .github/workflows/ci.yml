@@ -87,6 +87,35 @@ jobs:
         id: qa
         run: node docker/qa.mjs --no-build
 
+  production:
+    name: Production image (Docker)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    outputs:
+      report: ${{ steps.qa.outputs.report }}
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+
+      # Without the archive nor the media of a developer's machine: the first start imports from PokéAPI.
+      - name: Build the image
+        uses: docker/bake-action@v7
+        with:
+          source: .
+          files: compose.yaml
+          targets: app
+          load: true
+          set: |
+            app.cache-from=type=gha,scope=app
+            app.cache-to=type=gha,scope=app,mode=max
+
+      - name: Production checks
+        id: qa
+        run: node docker/qa-production.mjs --no-build
+
   repository:
     name: Repository (scripts)
     runs-on: ubuntu-latest
@@ -112,7 +141,7 @@ jobs:
   ci:
     name: CI
     if: always()
-    needs: [api, web, stack, repository]
+    needs: [api, web, stack, production, repository]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
