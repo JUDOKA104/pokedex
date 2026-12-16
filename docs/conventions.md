@@ -85,18 +85,19 @@ Les jobs `API (Symfony)`, `Web (React)`, `Stack (Docker)`, `Production image (Do
 
 Chaque job prend la version de Node de `.nvmrc`, pas celle installée sur la machine de GitHub. Les dépendances sont restaurées depuis le cache (`vendor/`, `node_modules/`) : Composer et npm ne tournent que si le fichier lock change. Les caches de PHP-CS-Fixer et PHPStan sont aussi conservés d'un run à l'autre.
 
-| Fichier                        | Rôle                                                                                        |
-| ------------------------------ | ------------------------------------------------------------------------------------------- |
-| `.github/actions/setup-api`    | PHP, dépendances Composer, caches des outils                                                |
-| `.github/actions/setup-node`   | Node (version de `.nvmrc`), `node_modules` d'un dossier (`apps/web` ou la racine)           |
-| `.github/actions/setup-docker` | construit les images de `compose.dev.yaml`, avec le cache de GitHub Actions                 |
-| `.github/actions/quality-gate` | écrit le rapport qualité, et échoue si un job n'a pas réussi                                |
-| `apps/api/bin/qa`              | lance les contrôles de l'API en parallèle, publie leurs résultats en CI                     |
-| `apps/web/scripts/qa.ts`       | lance les contrôles du front en parallèle, publie leurs résultats en CI                     |
-| `docker/qa.mjs`                | démarre la stack de dev, vérifie chaque service, lance les parcours, publie les résultats   |
-| `docker/qa-production.mjs`     | démarre l'image de production à part, la vérifie (parcours, Lighthouse), l'efface           |
-| `scripts/qa.mjs`               | lance les contrôles des scripts du dépôt en parallèle, publie leurs résultats en CI         |
-| `scripts/checks.mjs`           | outils communs aux scripts de contrôle du dépôt : lancer un contrôle, publier les résultats |
+| Fichier                         | Rôle                                                                                                  |
+| ------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| `.github/actions/setup-api`     | PHP, dépendances Composer, caches des outils                                                          |
+| `.github/actions/setup-node`    | Node (version de `.nvmrc`), `node_modules` d'un dossier (`apps/web` ou la racine)                     |
+| `.github/actions/setup-docker`  | construit les images de `compose.dev.yaml`, avec le cache de GitHub Actions                           |
+| `.github/actions/docker-mirror` | tire les images de Docker Hub par sa copie `mirror.gcr.io` : Docker Hub limite les machines partagées |
+| `.github/actions/quality-gate`  | écrit le rapport qualité, et échoue si un job n'a pas réussi                                          |
+| `apps/api/bin/qa`               | lance les contrôles de l'API en parallèle, publie leurs résultats en CI                               |
+| `apps/web/scripts/qa.ts`        | lance les contrôles du front en parallèle, publie leurs résultats en CI                               |
+| `docker/qa.mjs`                 | démarre la stack de dev, vérifie chaque service, lance les parcours, publie les résultats             |
+| `docker/qa-production.mjs`      | démarre l'image de production à part, la vérifie (parcours, Lighthouse), l'efface                     |
+| `scripts/qa.mjs`                | lance les contrôles des scripts du dépôt en parallèle, publie leurs résultats en CI                   |
+| `scripts/checks.mjs`            | outils communs aux scripts de contrôle du dépôt : lancer un contrôle, publier les résultats           |
 
 Les actions (`actions/checkout`…) sont épinglées par l'empreinte de leur commit, la version en commentaire : un tag déplacé ne change pas ce qui tourne. Chaque checkout oublie son jeton (`persist-credentials: false`) et le workflow n'a que le droit de lire le dépôt. Dependabot (`.github/dependabot.yml`) propose chaque semaine les mises à jour des actions, des images Docker, de Composer et de npm, avec un message au format des commits.
 

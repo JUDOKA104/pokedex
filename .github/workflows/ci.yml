@@ -25,9 +25,11 @@ jobs:
     outputs:
       report: ${{ steps.qa.outputs.report }}
     # The tests run against PostgreSQL. A throwaway database, reachable from this job only: no password.
+    # From Google's copy of Docker Hub (see .github/actions/docker-mirror): a service starts before the steps,
+    # so before the daemon can be told of the mirror.
     services:
       database:
-        image: postgres:18-alpine
+        image: mirror.gcr.io/library/postgres:18-alpine
         env:
           POSTGRES_HOST_AUTH_METHOD: trust
           POSTGRES_DB: pokedex
@@ -123,6 +125,8 @@ jobs:
       - name: Install Chromium
         working-directory: apps/web
         run: npx playwright install --with-deps --only-shell chromium
+
+      - uses: ./.github/actions/docker-mirror
 
       # Without the archive nor the media of a developer's machine: the first start imports from PokéAPI.
       - name: Build the image
