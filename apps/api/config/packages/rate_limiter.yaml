@@ -14,6 +14,13 @@ rate_limiter:
             limit: 10
             interval: '15 minutes'
             cache_pool: cache.limits
+        # Wrong codes of the second factor, by account, whatever the address they come from: the limit of the
+        # firewall counts by address, which an attacker who knows the password can change at will.
+        two_factor:
+            policy: sliding_window
+            limit: 10
+            interval: '1 hour'
+            cache_pool: cache.limits
         # Team saves, by account: bursts of 30, then one every two seconds.
         teams:
             policy: token_bucket

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Api;
 
 use Doctrine\DBAL\Connection;
+use Symfony\Component\BrowserKit\Cookie;
 
 final class AccountApiTest extends ApiTestCase
 {
@@ -105,5 +106,26 @@ final class AccountApiTest extends ApiTestCase
             static fn (string $table): mixed => $connection->fetchOne(\sprintf('SELECT count(*) FROM %s', $table)),
             ['app_user', 'team', 'team_member'],
         ));
+    }
+
+    public function testSigningOutEverywhereEndsEverySessionAndRememberedBrowser(): void
+    {
+        $this->register();
+        $first = $this->switchTo([]);
+        $this->request('POST', '/api/auth/login', ['email' => 'sacha@example.com', 'password' => self::PASSWORD, 'remember' => true]);
+        $remembered = $this->switchTo($first);
+        $cookie = array_find($remembered, static fn (Cookie $cookie): bool => 'pokedex_remember' === $cookie->getName());
+        self::assertNotNull($cookie);
+
+        $this->request('POST', '/api/account/sign-out-everywhere');
+
+        self::assertResponseStatusCodeSame(204);
+        self::assertNull($this->signedInEmail(), 'this browser too');
+        $this->switchTo($remembered);
+        self::assertNull($this->signedInEmail(), 'the session of the other browser ends');
+        // Its cookie alone no longer signs in.
+        $this->switchTo([$cookie]);
+        self::assertNull($this->signedInEmail());
+        $this->signIn();
     }
 }

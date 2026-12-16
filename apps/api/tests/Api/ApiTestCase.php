@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace App\Tests\Api;
 
+use Doctrine\DBAL\Connection;
 use Symfony\Bundle\FrameworkBundle\Console\Application;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\BrowserKit\Cookie;
 use Symfony\Component\Console\Tester\CommandTester;
 
 /**
@@ -115,6 +117,34 @@ abstract class ApiTestCase extends WebTestCase
     {
         $this->request('POST', '/api/auth/logout');
         self::assertResponseStatusCodeSame(204);
+    }
+
+    /**
+     * Another browser: the client takes these cookies (an empty list for a new browser), and gives back
+     * those it had, to switch back later.
+     *
+     * @param array<Cookie> $cookies the cookies of a browser, as the jar gave them
+     *
+     * @return array<Cookie> the cookies of the browser left
+     */
+    protected function switchTo(array $cookies): array
+    {
+        $jar = $this->client->getCookieJar();
+        $left = $jar->all();
+        $jar->clear();
+        foreach ($cookies as $cookie) {
+            $jar->set($cookie);
+        }
+
+        return $left;
+    }
+
+    protected function connection(): Connection
+    {
+        $connection = self::getContainer()->get(Connection::class);
+        self::assertInstanceOf(Connection::class, $connection);
+
+        return $connection;
     }
 
     /**

@@ -27,6 +27,12 @@ final readonly class AppRoleCommand
     /** The tables the API writes while it answers; it only reads the others, and changes no schema. */
     public const array WRITTEN_TABLES = ['app_user', 'team', 'team_member', 'user_session', 'rememberme_token', 'cache_items'];
 
+    /**
+     * The tables it only adds to, and the columns it fills: what it wrote there, a flaw of the API can
+     * neither change nor erase, nor date in the past (the database numbers and dates each row).
+     */
+    public const array APPENDED_COLUMNS = ['admin_action' => ['admin_id', 'admin', 'kind', 'target', 'detail']];
+
     public function __construct(
         private Connection $connection,
         #[Autowire(env: 'default::APP_DATABASE_PASSWORD')]
@@ -65,8 +71,11 @@ final readonly class AppRoleCommand
         ] as $statement) {
             $this->connection->executeStatement(\sprintf($statement, $role, $database, implode(', ', self::WRITTEN_TABLES)));
         }
+        foreach (self::APPENDED_COLUMNS as $table => $columns) {
+            $this->connection->executeStatement(\sprintf('GRANT INSERT (%s) ON %s TO %s', implode(', ', $columns), $table, $role));
+        }
 
-        $io->success(\sprintf('The role %s reads the Pokédex and writes %s.', self::ROLE, implode(', ', self::WRITTEN_TABLES)));
+        $io->success(\sprintf('The role %s reads the Pokédex, writes %s and adds to %s.', self::ROLE, implode(', ', self::WRITTEN_TABLES), implode(', ', array_keys(self::APPENDED_COLUMNS))));
 
         return Command::SUCCESS;
     }

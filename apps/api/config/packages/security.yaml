@@ -19,6 +19,8 @@ security:
             pattern: ^/api
             lazy: true
             provider: users
+            # A suspended account cannot sign in (AccountChecker); two-factor sign-in: TwoFactor\TwoFactorCheck.
+            user_checker: App\Security\AccountChecker
             json_login:
                 check_path: auth_login
                 username_path: email
@@ -43,13 +45,14 @@ security:
                 # (HashedRememberMeTokens).
                 token_provider: App\Security\HashedRememberMeTokens
                 token_verifier: App\Security\HashedRememberMeTokens
-                # A new password or email signs out every remembered browser.
-                signature_properties: [password, email]
+                # A new password or email, or signing out everywhere, signs out every remembered browser.
+                signature_properties: [password, email, sessionVersion]
             logout:
                 path: auth_logout
             entry_point: App\Security\JsonAuthenticationHandler
 
     access_control:
+        - { path: ^/api/admin(/|$), roles: ROLE_ADMIN }
         - { path: ^/api/(account|teams)(/|$), roles: IS_AUTHENTICATED }
 
 when@prod:
