@@ -11,12 +11,24 @@ Projet fil rouge de la formation « Révisions JavaScript, PHP, Git et Docker »
 | Front           | React 19, TypeScript, Vite          | `apps/web`     |
 | API             | Symfony 8.2 (PHP 8.5), Doctrine ORM | `apps/api`     |
 | Base de données | PostgreSQL 18                       | `compose.yaml` |
-| Serveur web     | Apache (image `php:8.5-apache`)     | `docker/api`   |
+| Serveur web     | Apache (image `php:8.5-apache`)     | `docker/`      |
 | Données         | Import PokéAPI (commande Symfony)   | `apps/api`     |
 
 L'architecture et ses choix sont décrits dans [docs/architecture.md](docs/architecture.md). Les conventions Git et de code sont dans [docs/conventions.md](docs/conventions.md).
 
-## Démarrer avec Docker
+## Lancer le Pokédex
+
+Prérequis : Docker Desktop (ou Docker Engine avec Compose).
+
+```bash
+docker compose up --detach --wait   # télécharge l'image, puis démarre PostgreSQL et le site
+```
+
+Puis ouvrir http://localhost:8080. Rien à régler : les mots de passe sont tirés au hasard au premier démarrage, et gardés dans un volume Docker. L'image [`judoka104/pokedex`](https://hub.docker.com/r/judoka104/pokedex) contient le site, l'API, les données et les médias ; `docker compose up --detach --wait --build` la construit depuis ce dépôt. `docker compose down` arrête le Pokédex (`--volumes` efface aussi la base).
+
+Sur une machine de dev, `.env` fait de `docker compose` la stack de dev : ajouter `--file compose.yaml` pour lancer la production. Mise en ligne, sécurité et publication de l'image : voir [docs/architecture.md](docs/architecture.md#production).
+
+## Développer avec Docker
 
 Prérequis : Docker Desktop (ou Docker Engine avec Compose), et Node 24 pour les scripts de `docker/`.
 
@@ -27,8 +39,11 @@ docker compose exec api php bin/console pokeapi:import   # remplit la base depui
 npm install && node media/build.mjs  # images en AVIF et WebP, GIF animés et cris : servis par le site (4 min la première fois)
 docker compose exec api php bin/console pokedex:export   # garde le tout dans apps/api/data/pokedex.gz
 node docker/qa.mjs                   # démarre la stack si besoin, puis vérifie chaque service
+node docker/qa-production.mjs        # construit l'image de production, puis la vérifie à part
 docker compose down                  # arrête la stack (ajouter --volumes pour vider la base)
 ```
+
+`.env` nomme `compose.dev.yaml` : sur cette machine, `docker compose` veut dire la stack de dev.
 
 L'import copie les 1 025 espèces et leurs 1 351 formes (régionales, Méga-Évolutions, Gigamax…), avec leurs textes en français et en anglais, types, talents (cachés compris), statistiques, capacités, évolutions, images (sprites animés compris) et cris. Le relancer ne réécrit que ce qui a changé ; `--limit=151` s'arrête aux 151 premières espèces. Le schéma est décrit dans [docs/architecture.md](docs/architecture.md#données).
 
