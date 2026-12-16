@@ -19,7 +19,7 @@ runs:
     # The whole vendor/ folder is cached: on a hit, Composer does not run at all.
     - name: Restore the dependencies
       id: vendor
-      uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
+      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       with:
         path: apps/api/vendor
         key: api-vendor-${{ runner.os }}-php${{ inputs.php-version }}-${{ hashFiles('apps/api/composer.lock') }}
@@ -32,7 +32,7 @@ runs:
 
     # PHP-CS-Fixer and PHPStan only re-check the files that changed since the last run.
     - name: Restore the quality tools caches
-      uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
+      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       with:
         path: |
           apps/api/.php-cs-fixer.cache
