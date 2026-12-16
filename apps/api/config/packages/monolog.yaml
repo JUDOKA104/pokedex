@@ -31,6 +31,7 @@ when@test:
 
 when@prod:
     monolog:
+        # One JSON line per message on the error output of the container; deprecations show in dev and tests.
         handlers:
             main:
                 type: fingers_crossed
@@ -47,9 +48,4 @@ when@prod:
             console:
                 type: console
                 process_psr_3_messages: false
-                channels: ["!event", "!doctrine"]
-            deprecation:
-                type: stream
-                channels: [deprecation]
-                path: php://stderr
-                formatter: monolog.formatter.json
+                channels: ["!event", "!doctrine", "!deprecation"]

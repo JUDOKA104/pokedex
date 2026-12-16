@@ -130,6 +130,18 @@ final class ImportPokedexCommandTest extends KernelTestCase
         self::assertSame(0, $counts['evolution']);
     }
 
+    public function testIfEmptyImportsOnlyIntoAnEmptyPokedex(): void
+    {
+        $this->command->execute(['--if-empty' => true, '--limit' => '1']);
+        self::assertSame(1, $this->rowCounts()['species']);
+
+        $this->command->execute(['--if-empty' => true]);
+
+        $this->command->assertCommandIsSuccessful();
+        self::assertStringContainsString('not empty: nothing imported', $this->command->getDisplay());
+        self::assertSame(1, $this->rowCounts()['species']);
+    }
+
     public function testLimitMustBePositive(): void
     {
         self::assertSame(Command::INVALID, $this->command->execute(['--limit' => '0']));

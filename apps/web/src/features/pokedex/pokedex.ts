@@ -1,4 +1,4 @@
-import { request } from '@/shared/api/client'
+import { cachedPath, request } from '@/shared/api/client'
 import type { Efficacy, PokedexIndex, PokemonSummary, TypeInfo } from '@/shared/api/types'
 
 /** The index of the Pokédex, with the lookups every screen needs. */
@@ -21,7 +21,7 @@ let loaded: Pokedex | null = null
  * Loads the index once per visit: about 110 KB compressed, then every search, filter and sort is local.
  */
 export function loadPokedex(): Promise<Pokedex> {
-  pending ??= request<PokedexIndex>('/api/pokedex').then(
+  pending ??= request<PokedexIndex>(cachedPath('/api/pokedex')).then(
     (index) => (loaded = buildPokedex(index)),
     (error: unknown) => {
       pending = null

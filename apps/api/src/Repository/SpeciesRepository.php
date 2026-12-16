@@ -17,4 +17,10 @@ final class SpeciesRepository extends ServiceEntityRepository
     {
         parent::__construct($registry, Species::class);
     }
+
+    /** True before the first import: not a single species. */
+    public function isEmpty(): bool
+    {
+        return null === $this->createQueryBuilder('species')->select('species.id')->setMaxResults(1)->getQuery()->getOneOrNullResult();
+    }
 }
