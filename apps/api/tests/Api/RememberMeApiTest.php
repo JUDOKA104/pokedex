@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Tests\Api;
 
 use App\Security\HashedRememberMeTokens;
-use Doctrine\DBAL\Connection;
 use Symfony\Component\BrowserKit\Cookie;
 
 /**
@@ -170,17 +169,6 @@ final class RememberMeApiTest extends ApiTestCase
     }
 
     /**
-     * @param array<Cookie> $cookies the cookies of a browser, as the jar gave them
-     */
-    private function switchTo(array $cookies): void
-    {
-        $this->client->getCookieJar()->clear();
-        foreach ($cookies as $cookie) {
-            $this->client->getCookieJar()->set($cookie);
-        }
-    }
-
-    /**
      * An hour goes by: Symfony changes the value of a cookie used a minute after it was written, and accepts its
      * former value for a minute only (cache.remember_me, in PostgreSQL).
      */
@@ -196,13 +184,5 @@ final class RememberMeApiTest extends ApiTestCase
         self::assertIsInt($count);
 
         return $count;
-    }
-
-    private function connection(): Connection
-    {
-        $connection = self::getContainer()->get(Connection::class);
-        self::assertInstanceOf(Connection::class, $connection);
-
-        return $connection;
     }
 }

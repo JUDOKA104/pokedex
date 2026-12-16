@@ -14,7 +14,7 @@ use App\Query\PageQuery;
 final readonly class PageResolver
 {
     /** The pages that belong to a visitor: never listed by a search engine. */
-    private const array PRIVATE_PAGES = ['team', 'login', 'register', 'account'];
+    private const array PRIVATE_PAGES = ['team', 'login', 'register', 'account', 'admin'];
 
     /** The pages anyone may find, besides the home page and the Pokémon pages. */
     private const array PUBLIC_PAGES = ['legal', 'privacy'];
