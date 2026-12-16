@@ -67,3 +67,216 @@ export function totp(base32Key: string, periodsLater = 0): string {
 
   return String((hash.readUInt32BE(offset) & 0x7fffffff) % 1_000_000).padStart(6, '0')
 }
+
+/**
+ * What a visitor would see as a broken page, measured on what the page shows now:
+ * - an element past the edges of the screen (outside a region that scrolls on purpose);
+ * - two controls (links, buttons, fields) on top of each other;
+ * - a text cut by its box, without the ellipsis that says so;
+ * - cards of the same row that are not the same size;
+ * - a header without its logo.
+ */
+export async function expectCleanLayout(page: Page, where: string): Promise<void> {
+  // The app drawn (not its start screen), its pictures and fonts loaded.
+  await page.locator('main').waitFor()
+  await page.waitForLoadState('networkidle')
+  await page.evaluate(() => document.fonts.ready)
+  const faults = await page.evaluate(() => {
+    const found: string[] = []
+    const width = document.documentElement.clientWidth
+    const name = (element: Element) => {
+      const text = (element.textContent ?? '').trim().replace(/\s+/g, ' ').slice(0, 30)
+      const label = element.getAttribute('aria-label')
+      return `<${element.tagName.toLowerCase()}${element.className && typeof element.className === 'string' ? `.${element.className.trim().split(/\s+/).join('.')}` : ''}> "${label ?? text}"`
+    }
+    const shown = (element: Element) => {
+      const box = element.getBoundingClientRect()
+      if (box.width <= 1 || box.height <= 1) return false
+      const style = getComputedStyle(element)
+      return style.visibility !== 'hidden' && style.opacity !== '0'
+    }
+    // Inside a region that scrolls on purpose, or a layer above the page (toasts, dialogs, menus).
+    const exempt = (element: Element) => {
+      for (let parent = element.parentElement; parent; parent = parent.parentElement) {
+        const style = getComputedStyle(parent)
+        if (
+          /(auto|scroll)/.test(style.overflowX) &&
+          parent !== document.documentElement &&
+          parent !== document.body
+        )
+          return true
+        if (style.position === 'fixed' || parent.tagName === 'DIALOG') return true
+      }
+      return false
+    }
+
+    if (document.documentElement.scrollWidth > width) {
+      found.push(`the page scrolls sideways (${document.documentElement.scrollWidth} > ${width})`)
+    }
+
+    const everything = [...document.body.querySelectorAll('*')].filter(
+      (element) => !['SCRIPT', 'STYLE', 'svg', 'path'].includes(element.tagName) && shown(element),
+    )
+    for (const element of everything) {
+      const box = element.getBoundingClientRect()
+      if (
+        (box.right > width + 1 || box.left < -1) &&
+        !exempt(element) &&
+        element.className !== 'skip'
+      ) {
+        found.push(
+          `${name(element)} goes past the edge (${Math.round(box.left)} → ${Math.round(box.right)})`,
+        )
+      }
+      const style = getComputedStyle(element)
+      const clips = ['hidden', 'clip'].includes(style.overflowX)
+      if (
+        clips &&
+        style.textOverflow !== 'ellipsis' &&
+        element.scrollWidth > element.clientWidth + 2 &&
+        element.children.length === 0 &&
+        (element.textContent ?? '').trim() !== ''
+      ) {
+        found.push(`${name(element)} cuts its text`)
+      }
+    }
+
+    const controls = everything.filter(
+      (element) =>
+        element.matches('a[href], button, input, select, textarea, [role="button"]') &&
+        !exempt(element),
+    )
+    // The layer a control is drawn in: the page, or a bar or menu that stays above it (the header).
+    const layer = (element: Element) => {
+      for (let parent = element.parentElement; parent; parent = parent.parentElement) {
+        if (['sticky', 'fixed'].includes(getComputedStyle(parent).position)) return parent
+      }
+      return document.body
+    }
+    for (let i = 0; i < controls.length; i++) {
+      for (let j = i + 1; j < controls.length; j++) {
+        const a = controls[i]!
+        const b = controls[j]!
+        if (a.contains(b) || b.contains(a) || layer(a) !== layer(b)) continue
+        const one = a.getBoundingClientRect()
+        const two = b.getBoundingClientRect()
+        const across = Math.min(one.right, two.right) - Math.max(one.left, two.left)
+        const down = Math.min(one.bottom, two.bottom) - Math.max(one.top, two.top)
+        // A control laid wholly on another one (the add button on a card) is a choice; half on it, a collision.
+        const inside = (inner: DOMRect, outer: DOMRect) =>
+          inner.left >= outer.left - 1 &&
+          inner.right <= outer.right + 1 &&
+          inner.top >= outer.top - 1 &&
+          inner.bottom <= outer.bottom + 1
+        if (across > 3 && down > 3 && !inside(one, two) && !inside(two, one)) {
+          found.push(`${name(a)} and ${name(b)} overlap`)
+        }
+      }
+    }
+
+    // A grid of like items (cards, tabs, tiles) never leaves one alone under full rows.
+    for (const element of everything) {
+      const style = getComputedStyle(element)
+      const wraps =
+        style.display.includes('grid') ||
+        (style.display.includes('flex') &&
+          style.flexWrap === 'wrap' &&
+          !style.flexDirection.startsWith('column'))
+      if (!wraps || exempt(element)) continue
+      const items = [...element.children].filter(
+        (child) =>
+          shown(child) && !['absolute', 'fixed'].includes(getComputedStyle(child).position),
+      )
+      if (items.length < 4) continue
+      const rows = new Map<number, DOMRect[]>()
+      for (const item of items) {
+        const box = item.getBoundingClientRect()
+        const top = Math.round(box.top / 6)
+        rows.set(top, [...(rows.get(top) ?? []), box])
+      }
+      const lines = [...rows.values()]
+      const widths = lines[0]!.map((box) => box.width)
+      const alike = Math.max(...widths) / Math.min(...widths) < 1.25 && Math.min(...widths) > 40
+      const last = lines.at(-1)!
+      if (
+        alike &&
+        lines.length >= 2 &&
+        lines[0]!.length >= 3 &&
+        last.length === 1 &&
+        last[0]!.width < element.getBoundingClientRect().width * 0.7
+      ) {
+        found.push(
+          `${name(element)} leaves one alone on its last row (${lines.map((line) => line.length).join('+')})`,
+        )
+      }
+    }
+
+    // No word cut in two at the end of a line, unless on purpose: hyphenated, or a long address that may break anywhere.
+    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT)
+    const range = document.createRange()
+    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+      const parent = node.parentElement
+      if (
+        !parent ||
+        !shown(parent) ||
+        parent.closest('script, style, .sr-only, svg, [aria-hidden="true"]') ||
+        getComputedStyle(parent).hyphens === 'auto' ||
+        getComputedStyle(parent).overflowWrap === 'anywhere'
+      )
+        continue
+      for (const word of (node.textContent ?? '').matchAll(/[\p{L}\p{N}]{3,}/gu)) {
+        range.setStart(node, word.index)
+        range.setEnd(node, word.index + word[0].length)
+        const lines = new Set(
+          [...range.getClientRects()]
+            .filter((box) => box.width > 0)
+            .map((box) => Math.round(box.top)),
+        )
+        if (lines.size > 1) found.push(`"${word[0]}" is cut in two in ${name(parent)}`)
+      }
+    }
+
+    // The cards of a row: the same size, and their names at the same height.
+    for (const [selector, title] of [
+      ['.card', '.card-name'],
+      ['.slot:not(.add)', 'b'],
+    ] as const) {
+      const rows = new Map<number, { box: DOMRect; name: number | null }[]>()
+      for (const card of document.querySelectorAll(selector)) {
+        const box = card.getBoundingClientRect()
+        if (box.height === 0) continue
+        const heading = card.querySelector(title)
+        const name = heading ? Math.round(heading.getBoundingClientRect().top - box.top) : null
+        const top = Math.round(box.top)
+        rows.set(top, [...(rows.get(top) ?? []), { box, name }])
+      }
+      for (const [top, cards] of rows) {
+        const heights = new Set(cards.map(({ box }) => Math.round(box.height)))
+        const widths = new Set(cards.map(({ box }) => Math.round(box.width)))
+        const names = new Set(cards.map(({ name }) => name))
+        if (heights.size > 1 || widths.size > 1) {
+          found.push(
+            `the ${selector} of the row at ${top}px differ: ${[...widths].join('/')} × ${[...heights].join('/')}`,
+          )
+        }
+        if (names.size > 1) {
+          found.push(
+            `the names of the ${selector} of the row at ${top}px are not lined up: ${[...names].join('/')}`,
+          )
+        }
+      }
+    }
+
+    const logo = document.querySelector('.top .brand-logo')
+    if (!logo || !shown(logo)) {
+      const box = logo?.getBoundingClientRect()
+      found.push(
+        `the logo is not shown (${box ? `${Math.round(box.width)}×${Math.round(box.height)} at ${Math.round(box.left)}` : 'missing'})`,
+      )
+    }
+
+    return found
+  })
+
+  expect(faults, `${where}:\n${faults.join('\n')}`).toEqual([])
+}

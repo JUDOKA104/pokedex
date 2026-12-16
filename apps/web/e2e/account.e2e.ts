@@ -1,5 +1,11 @@
 import { expect, test } from '@playwright/test'
-import { expectAccessible, expectNoSideScroll, totp, uniqueEmail } from './support.ts'
+import {
+  expectAccessible,
+  expectCleanLayout,
+  expectNoSideScroll,
+  totp,
+  uniqueEmail,
+} from './support.ts'
 
 // The API lets an address create five accounts an hour: one journey per run, on the laptop.
 test('creates an account, turns two-factor sign-in on, signs in with a code, then deletes it', async ({
@@ -20,6 +26,27 @@ test('creates an account, turns two-factor sign-in on, signs in with a code, the
   await expect(page.getByText(email).first()).toBeVisible()
   await expectAccessible(page)
   await expectNoSideScroll(page)
+  // The signed-in pages, from a small phone to a wide screen.
+  for (const address of ['/fr/account', '/fr/team']) {
+    await page.goto(address)
+    for (const width of [320, 390, 768, 1440, 2560]) {
+      await page.setViewportSize({ width, height: 900 })
+      await expectCleanLayout(page, `${address} signed in, at ${width}px`)
+    }
+  }
+  await page.setViewportSize({ width: 1280, height: 800 })
+
+  // The administration does not exist for an account without the role: the page of an unknown address,
+  // and not one request to its API.
+  const asked: string[] = []
+  page.on('request', (request) => asked.push(new URL(request.url()).pathname))
+  for (const address of ['/fr/admin', '/fr/nowhere']) {
+    await page.goto(address)
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Page introuvable')
+    await expect(page).toHaveTitle('Page introuvable · Pokédex')
+  }
+  expect(asked.filter((path) => path.startsWith('/api/admin'))).toEqual([])
+  await page.goto('/fr/account')
 
   // Two-factor sign-in: the password, then the key read by the app and its first code.
   await page.getByRole('button', { name: 'Activer', exact: true }).click()
@@ -33,6 +60,7 @@ test('creates an account, turns two-factor sign-in on, signs in with a code, the
   await setUp.getByRole('button', { name: 'Activer', exact: true }).click()
   const codes = page.getByRole('dialog', { name: 'Vos codes de secours' })
   await expect(codes.getByRole('listitem')).toHaveCount(10)
+  const backupCode = (await codes.getByRole('listitem').first().innerText()).trim()
   await expectAccessible(page)
   await codes.getByRole('button', { name: 'J’ai gardé mes codes' }).click()
   await expect(page.getByText('10 codes de secours restants')).toBeVisible()
@@ -51,7 +79,18 @@ test('creates an account, turns two-factor sign-in on, signs in with a code, the
   await page.getByRole('button', { name: 'Vérifier' }).click()
   await expect(page.getByRole('status')).toContainText('Vous êtes connecté.')
 
+  // Turning it off takes the password and a code: a backup code does, the phone may be lost.
   await page.goto('/fr/account')
+  await page.getByRole('button', { name: 'Désactiver', exact: true }).click()
+  const off = page.getByRole('dialog', { name: 'Désactiver la double authentification ?' })
+  await off.getByLabel('Mot de passe', { exact: true }).fill(password)
+  await off.getByRole('button', { name: 'Désactiver', exact: true }).click()
+  await expect(off.getByText('Ce champ est obligatoire.')).toBeVisible()
+  await expectAccessible(page)
+  await off.getByLabel('Code de l’appli').fill(backupCode)
+  await off.getByRole('button', { name: 'Désactiver', exact: true }).click()
+  await expect(page.getByRole('status')).toContainText('Double authentification désactivée.')
+
   await page.getByRole('button', { name: 'Supprimer mon compte' }).click()
   const dialog = page.getByRole('dialog', { name: 'Supprimer votre compte ?' })
   await expect(dialog).toBeVisible()
