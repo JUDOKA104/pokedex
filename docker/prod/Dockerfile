@@ -24,7 +24,7 @@ COPY --from=api-version /api-version /api-version
 RUN VITE_API_VERSION="$(cat /api-version)" npx vite build
 
 # --- The dependencies of the API, without the tools of development -----------------------------------
-FROM --platform=$BUILDPLATFORM composer:2@sha256:872f2298b722b665f5f3e6d8589d77fdc37f509da946e6835e59d08b86d0f9d6 AS vendor
+FROM --platform=$BUILDPLATFORM composer:2@sha256:e9b7acaf51666397cca0df2e570b7e1bf01a3bb8154737244025b6e215baaa0e AS vendor
 WORKDIR /app
 COPY --from=api composer.json composer.lock symfony.lock ./
 RUN composer install --no-dev --no-scripts --no-autoloader --prefer-dist --no-progress --no-interaction
@@ -36,7 +36,7 @@ RUN composer dump-autoload --no-dev --classmap-authoritative \
     && rm .env
 
 # --- The image: PHP 8.5 behind Apache ----------------------------------------------------------------
-FROM php:8.5-apache@sha256:256c25149bca6639f538ece3c5dda90684409227dec546b87ca174950569b8f1
+FROM php:8.5-apache@sha256:482f5e761acf3dae9115046094165205ec33f6492de9d0f1fc714a634f2b2d5e
 
 COPY --from=ghcr.io/mlocati/php-extension-installer:2 /usr/bin/install-php-extensions /usr/local/bin/
 
